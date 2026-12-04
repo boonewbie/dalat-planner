@@ -387,6 +387,16 @@ window.PLACES = [
     hot: true,
     desc: "Không gian rừng thông sang trọng phong cách nghỉ dưỡng, phục vụ cả trà chiều và bữa tối Fine Dining nến hoa.",
     tip: "Hợp cặp đôi hoặc nhóm bạn thích vibe nhẹ nhàng, tinh tế." },
+  { id: "hoang-hon-chieu", name: "Tiệm cà phê Hoàng Hôn Chiều", cat: "cafe", slot: "sunset", lat: 11.94021, lng: 108.50794,
+    addr: "Dốc số 9, Trại Mát, P.11", gmap: "Tiệm cà phê Hoàng Hôn Chiều, Dốc số 9, Trại Mát, Đà Lạt", open: "05:00-20:00", stay: 75, price: "60–75k",
+    hot: true, pick: true, season: "Ngắm hoàng hôn & thung lũng đèn",
+    desc: "Quán gỗ nhiều tầng nép bên sườn đồi Trại Mát với giàn đèn vàng ấm áp lúc chập tối, tầm nhìn ôm trọn thung lũng nhà lồng sáng rực.",
+    tip: "Đẹp nhất tầm 16:45–19:30 đón hoàng hôn chuyển đêm; cách Chùa Linh Phước khoảng 500m theo Dốc số 9." },
+  { id: "tiem-tra-phung", name: "Tiệm Trà Phụng", cat: "cafe", slot: "night", lat: 11.92030, lng: 108.44117,
+    addr: "Hẻm 59 Đống Đa, P.3", gmap: "Tiệm Trà Phụng Đà Lạt, Hẻm 59 Đống Đa, Đà Lạt", open: "13:00-22:30", stay: 75, price: "30–160k (trà & set nướng)",
+    hot: true, pick: true, season: "Chill tối · Trà sữa nướng",
+    desc: "Tiệm trà mộc mạc cuối hẻm 59 Đống Đa view đồi núi lấp lánh ánh đèn đêm; cực chill khi quây quần bên bếp than hồng uống trà nóng & nướng trái cây, bắp, khoai.",
+    tip: "Thứ 6–CN mở tới 23:00. Rất hợp đi buổi tối thay cho Chợ Đêm/Quảng trường ồn ào; cuối hẻm hơi tối nên chạy xe chậm." },
 
   // ═══════════════════ 5. ĂN SÁNG & ĐẶC SẢN TRƯA (an) ═══════════════════
   { id: "xiu-mai-hoang-dieu", name: "Bánh mì xíu mại Hoàng Diệu (Bé Linh)", cat: "an", slot: "breakfast", lat: 11.94285, lng: 108.42865,

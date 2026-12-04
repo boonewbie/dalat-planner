@@ -48,8 +48,8 @@
     },
     {
       title: "🍓 Tuyến Ngày Cuối Thư Thả: Hái Dâu Sạch & Mua Quà Chuẩn Gốc",
-      desc: "Phở thố đá → Vườn dâu Chú Hùng → Cơm Nhà Linh → Blue Dream Bread → L'angfarm Flagship → Lẩu gà lá é → Dạo Quảng trường.",
-      ids: ["pho-tho-chu-gia", "vuon-dau-chu-hung", "com-nha-linh", "blue-dream-bread", "langfarm-bui-thi-xuan", "lau-ga-tao-ngo", "quang-truong-lam-vien"]
+      desc: "Phở thố đá → Vườn dâu Chú Hùng → Cơm Nhà Linh → Blue Dream Bread → L'angfarm Flagship → Lẩu gà lá é → Tiệm Trà Phụng.",
+      ids: ["pho-tho-chu-gia", "vuon-dau-chu-hung", "com-nha-linh", "blue-dream-bread", "langfarm-bui-thi-xuan", "lau-ga-tao-ngo", "tiem-tra-phung"]
     },
     {
       title: "📸 Tuyến Sống Ảo Ghiền Đà Lạt (Don Bosco – Nguyễn Khuyến – Hàn Thuyên – Đồi Ngô Quyền – Persimmon – Tháp Vinaphone)",
@@ -77,9 +77,9 @@
       ids: ["pho-tho-chu-gia", "fresh-garden", "mongo-land", "the-florest", "me-linh", "chua-linh-an-thac-voi", "lau-ga-tu-beo", "sua-dau-nanh-tbh"]
     },
     {
-      title: "🚣 Tuyến Nam (Tuyền Lâm – Prenn): SUP Suối Tía → 1/2 Circle → Datanla → Lululola",
-      desc: "Sương sớm trên Hồ Tuyền Lâm, cafe bên bờ suối, trượt thác Datanla, chiều ngắm hoàng hôn acoustic.",
-      ids: ["suoi-tia", "banh-mi-chao-icolor", "truc-lam", "half-circle", "datanla", "lululola", "lau-ga-tao-ngo", "cho-dem"]
+      title: "🚣 Tuyến Nam (Tuyền Lâm – Prenn): SUP Suối Tía → 1/2 Circle → Datanla → Tiệm Trà Phụng",
+      desc: "Sương sớm trên Hồ Tuyền Lâm, cafe bên bờ suối, trượt thác Datanla, tối uống trà ấm ở Tiệm Trà Phụng.",
+      ids: ["suoi-tia", "banh-mi-chao-icolor", "truc-lam", "half-circle", "datanla", "lululola", "lau-ga-tao-ngo", "tiem-tra-phung"]
     },
     {
       title: "📸 Tuyến Top Ghiền Đà Lạt (Đông Bắc – Ga Cổ): Thiên Phúc Đức → Vườn dâu → Hội quán Ghiền ĐL",
@@ -88,6 +88,8 @@
     }
   ];
   const TREND_HIGHLIGHTS = [
+    { id: "tiem-tra-phung", tag: "🍵 Chill tối hẻm 59", note: "Tiệm Trà Phụng cuối hẻm 59 Đống Đa – uống trà sữa nướng, nướng khoai bắp ấm áp buổi tối." },
+    { id: "hoang-hon-chieu", tag: "🌅 Chiều tối Trại Mát", note: "Tiệm cà phê Hoàng Hôn Chiều (Dốc số 9) ngắm thung lũng lên đèn cực chill lúc chập tối." },
     { id: "nha-tho-don-bosco", tag: "📸 Ghiền Đà Lạt", note: "Hàng cột trắng châu Âu cực sang tại 36 Bùi Thị Xuân ngay trung tâm." },
     { id: "fungi-chingu", tag: "🥩 BBQ Hàn Quốc", note: "Fungi Chingu nướng bàn đá ngay Chợ Đêm – top review Google Maps Đà Lạt." },
     { id: "nuong-mau-dich", tag: "🔥 Nướng Bao Cấp", note: "Cửa Hàng Nướng Mậu Dịch 28B Trần Hưng Đạo – nướng giấy bạc cực ấm cúng." },
@@ -180,11 +182,11 @@
     "com-nieu-vinh-ky", "kaki-ramen", "tiem-ga-lung-chung-doi"
   ]);
   const NIGHT_WALK_GROUPS = [
-    ["cho-dem", "dau-tay-lac-cho-dem"],
+    ["tiem-tra-phung"],
     ["sua-dau-nanh-tbh", "sua-dau-nanh-co-lan", "che-he-da-lat"],
-    ["quang-truong-lam-vien", "ho-xuan-huong", "thap-vinaphone"]
+    ["le-retour-wine-bar", "on-the-rocks", "blue-hour-tavern"]
   ];
-  const NIGHT_WALK_IDS = new Set(NIGHT_WALK_GROUPS.flat());
+  const NIGHT_WALK_IDS = new Set([...NIGHT_WALK_GROUPS.flat(), "quang-truong-lam-vien", "ho-xuan-huong", "thap-vinaphone", "cho-dem"]);
   const isLunchPlace = p => LUNCH_PRIORITY_IDS.has(p.id) || (p.cat === "an" && effSlot(p) === "lunch");
   const isDinnerPlace = p => (p.cat === "nuong" && p.id !== "tiem-ga-lung-chung-doi") || (p.cat === "an" && effSlot(p) === "dinner");
   function effPhase(e) {
@@ -194,7 +196,7 @@
     if (p.cat === "an" && s === "breakfast") return "breakfast";
     if (isLunchPlace(p)) return "lunch";
     if (isDinnerPlace(p)) return "dinner";
-    if ((p.cat === "dem" && s === "night") || (p.cat === "bar" && s === "night") || p.id === "thap-vinaphone") return "night";
+    if (s === "night" || p.id === "thap-vinaphone") return "night";
     if (s === "sunset") return "sunset";
     if (s === "afternoon") return "afternoon";
     if (p.cat === "cafe" && s === "any") return "afternoon";
@@ -206,7 +208,7 @@
     trua:  "🍚 Buổi trưa · Ăn trưa nghỉ chân",
     chieu: "☕ Buổi chiều · Cafe & check-in chụp hình",
     toi:   "🔥 Buổi tối · BBQ, nướng & lẩu nóng",
-    dem:   "🌙 Dạo đêm · Chợ đêm, sữa nóng & quảng trường"
+    dem:   "🌙 Dạo tối · Tiệm trà, cafe chill & ăn đêm"
   };
   function phaseGroup(phase) {
     if (phase === "sunrise" || phase === "breakfast" || phase === "morning") return "sang";
@@ -478,13 +480,13 @@
   }
 
   // ───────── Vibe preference sets (Gen Z viral 2025–2026) ─────────
-  const CHILL_CAFES = new Set(["lung-chung", "half-circle", "khu-vuon-mua-he", "tui-mo-to", "in-the-forest", "still-cafe", "tung-cafe", "binh-minh-oi", "loi-cua-gio", "doi-mot-nguoi", "cheo-veooo"]);
+  const CHILL_CAFES = new Set(["tiem-tra-phung", "hoang-hon-chieu", "lung-chung", "half-circle", "khu-vuon-mua-he", "tui-mo-to", "in-the-forest", "still-cafe", "tung-cafe", "binh-minh-oi", "loi-cua-gio", "doi-mot-nguoi", "cheo-veooo"]);
   const CHILL_LUNCH = new Set(["com-nha-linh", "bep-1985-da-lat", "tiem-com-ngay-ba-bua", "com-nieu-nhu-ngoc", "com-nieu-vinh-ky", "tiem-com-nha-gach"]);
   const CHILL_DINNER = new Set(["nuong-mau-dich", "tiem-nuong-chiec-ruong", "tiem-nuong-thuong-thuong", "tui-nuong-lavender", "tiem-nuong-xom-leo", "lau-ga-tao-ngo"]);
-  const CHILL_NIGHT = ["sua-dau-nanh-tbh", "quang-truong-lam-vien", "le-retour-wine-bar", "on-the-rocks", "ho-xuan-huong", "blue-hour-tavern"];
-  const PHOTO_CAFES = new Set(["cheo-veooo", "hoa-xuong-rong", "blue-dream-bread", "lululola", "tui-mo-to", "binh-minh-oi", "loi-cua-gio", "dalat-mountain-view", "chuyen-cua-nang"]);
+  const CHILL_NIGHT = ["tiem-tra-phung", "sua-dau-nanh-tbh", "le-retour-wine-bar", "on-the-rocks", "blue-hour-tavern", "misty-dalat-bar"];
+  const PHOTO_CAFES = new Set(["hoang-hon-chieu", "cheo-veooo", "hoa-xuong-rong", "blue-dream-bread", "lululola", "tui-mo-to", "binh-minh-oi", "loi-cua-gio", "dalat-mountain-view", "chuyen-cua-nang"]);
   const FOOD_SNACKS = new Set(["kem-bo-thanh-thao", "kem-bo-nari", "yaourt-pho-mai-khe-sanh", "xap-xap-ba-trieu", "tiem-banh-cui", "banh-beo-so-4"]);
-  const FOOD_NIGHT = ["cho-dem", "xien-nuong-a-u", "sua-dau-nanh-co-lan", "banh-trang-112-nvt", "che-he-da-lat", "banh-trang-di-dinh"];
+  const FOOD_NIGHT = ["tiem-tra-phung", "xien-nuong-a-u", "sua-dau-nanh-co-lan", "banh-trang-112-nvt", "che-he-da-lat", "banh-trang-di-dinh"];
 
   // ───────── Auto plan ─────────
   const angDiff = (a, b) => { const d = Math.abs(a - b) % 360; return d > 180 ? 360 - d : d; };
@@ -791,7 +793,7 @@
         res = pickBestByDetour(seq, bfCands, "breakfast");
       }
       if (!res && allowCafe) {
-        const cfCands = PLACES.filter(p => !used.has(p.id) && p.cat === "cafe" && effSlot(p) !== "sunrise" && effSlot(p) !== "sunset");
+        const cfCands = PLACES.filter(p => !used.has(p.id) && p.cat === "cafe" && effSlot(p) !== "sunrise" && effSlot(p) !== "sunset" && effSlot(p) !== "night");
         res = pickBestByDetour(seq, cfCands, "morning");
         ph = "morning";
       }
@@ -833,9 +835,10 @@
     }
     const hasAftCafe = seq.some(e => P[e.id].cat === "cafe" && ["afternoon", "sunset"].includes(effPhase(e)));
     if (!hasAftCafe) {
-      const cCands = PLACES.filter(p => !used.has(p.id) && p.cat === "cafe" && effSlot(p) !== "sunrise");
+      const cCands = PLACES.filter(p => !used.has(p.id) && p.cat === "cafe" && effSlot(p) !== "sunrise" && effSlot(p) !== "night");
       const res = pickBestByDetour(seq, cCands, "afternoon", p => {
         let b = effSlot(p) === "sunset" || effSlot(p) === "afternoon" ? -1.4 : 0;
+        if (p.id === "hoang-hon-chieu") b -= 4.5;
         if (vibe === "chill" && CHILL_CAFES.has(p.id)) b -= 2.5;
         if (vibe === "photo" && PHOTO_CAFES.has(p.id)) b -= 2.5;
         return b;

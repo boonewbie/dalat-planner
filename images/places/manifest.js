@@ -1288,6 +1288,22 @@ window.PLACE_IMAGES = {
     ],
     "credit": "Matt Moloney · CC0 (Stocksnap)"
   },
+  "hoang-hon-chieu": {
+    "src": "images/places/cafe-hot/hoang-hon-chieu/1.jpg",
+    "images": [
+      "images/places/cafe-hot/hoang-hon-chieu/1.jpg",
+      "images/places/cafe-hot/hoang-hon-chieu/2.jpg",
+      "images/places/cafe-hot/hoang-hon-chieu/3.jpg"
+    ]
+  },
+  "tiem-tra-phung": {
+    "src": "images/places/cafe-hot/tiem-tra-phung/1.jpg",
+    "images": [
+      "images/places/cafe-hot/tiem-tra-phung/1.jpg",
+      "images/places/cafe-hot/tiem-tra-phung/2.jpg",
+      "images/places/cafe-hot/tiem-tra-phung/3.jpg"
+    ]
+  },
   "tuong-vang-coi-xay-gio": {
     "src": "images/places/tuong-hoa/tuong-vang-coi-xay-gio/1.jpg",
     "images": [
