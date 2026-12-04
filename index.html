@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Dancing+Script:wght@700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <link rel="stylesheet" href="style.css?v=20261204e" />
+  <link rel="stylesheet" href="style.css?v=20261204i" />
 </head>
 <body>
   <!-- Đăng nhập / Đăng ký -->
@@ -132,6 +132,8 @@
             <input id="w-date" type="date" class="input" />
           </label>
         </div>
+        <div class="form-label" style="margin-top:14px">Phong cách chuyến đi <span class="muted small">(trend giới trẻ 2026)</span></div>
+        <div id="w-vibes" class="vibe-grid"></div>
         <div class="form-label" style="margin-top:16px">Bạn mê gì nhất? <span class="muted small">(chọn nhiều)</span></div>
         <div id="w-cats" class="chips"></div>
         <div class="switch-list">
@@ -197,6 +199,7 @@
             </div>
             <button id="btn-autoplan" class="btn primary grow">✨ Tự xếp lịch</button>
           </div>
+          <div id="plan-vibes" class="vibe-strip" aria-label="Chọn phong cách lịch trình"></div>
         </div>
 
         <details class="presets-box">
@@ -300,6 +303,6 @@
   <script src="data.js?v=20261204d"></script>
   <script src="images/places/manifest.js?v=20261204d"></script>
   <script src="auth.js?v=20261204d"></script>
-  <script src="app.js?v=20261204d"></script>
+  <script src="app.js?v=20261204i"></script>
 </body>
 </html>

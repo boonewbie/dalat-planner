@@ -25,7 +25,33 @@
     dacsan: "images/places/dac-san-dau-tay/langfarm-bui-thi-xuan/1.jpg",
     bar: "images/places/cocktail-bar-vang/on-the-rocks/1.jpg"
   };
+  const TRIP_VIBES = {
+    balanced: { label: "Cân bằng",       emoji: "⚖️", desc: "6–8 điểm/ngày · săn mây, ăn ngon, cafe & dạo đêm" },
+    chill:    { label: "Chill chữa lành", emoji: "🌿", desc: "Nhịp chậm 6 điểm · cafe rừng thông, cơm nhà, không chạy show" },
+    photo:    { label: "Săn ảnh & Trend", emoji: "📸", desc: "Tường hoa hot, góc Ghiền ĐL & cafe view hoàng hôn" },
+    food:     { label: "Foodtour ăn sập", emoji: "🍜", desc: "Quán 4.8★, gà nướng cơm lam, ăn xế, BBQ & xiên đêm" }
+  };
   const ROUTE_PRESETS = [
+    {
+      title: "🌿 Tuyến Chill Chữa Lành – Không Chạy Show (Gen Z Viral)",
+      desc: "Nhịp chậm đúng gu Gen Z: Cà phê Tùng sáng → Don Bosco → Cơm Nhà Linh → Lưng Chừng Cafe → Nướng Mậu Dịch → Sữa nóng.",
+      ids: ["banh-can-nha-chung", "tung-cafe", "nha-tho-don-bosco", "com-nha-linh", "lung-chung", "nuong-mau-dich", "sua-dau-nanh-tbh"]
+    },
+    {
+      title: "🌅 Tuyến Hoàng Hôn Acoustic & Hidden Bar Đêm",
+      desc: "SUP sương sớm Suối Tía → Bánh mì chảo → Bếp 1985 → 1/2 Circle bên suối → Hoàng hôn Lululola → Nướng Chiếc Rương → On The Rocks Bar.",
+      ids: ["suoi-tia", "banh-mi-chao-icolor", "bep-1985-da-lat", "half-circle", "lululola", "tiem-nuong-chiec-ruong", "on-the-rocks"]
+    },
+    {
+      title: "🍜 Tuyến Foodtour Ăn Sập Phố Núi (Top 4.8★ G.Maps)",
+      desc: "Xíu mại Hoàng Diệu → Nhà thờ Hồng → Nem nướng Bà Hùng → Still Cafe → Kem bơ Thanh Thảo → Fungi Chingu BBQ → Sữa Cô Lan.",
+      ids: ["xiu-mai-hoang-dieu", "domaine-de-marie", "nem-nuong-ba-hung", "still-cafe", "kem-bo-thanh-thao", "fungi-chingu", "sua-dau-nanh-co-lan"]
+    },
+    {
+      title: "🍓 Tuyến Ngày Cuối Thư Thả: Hái Dâu Sạch & Mua Quà Chuẩn Gốc",
+      desc: "Phở thố đá → Vườn dâu Chú Hùng → Cơm Nhà Linh → Blue Dream Bread → L'angfarm Flagship → Lẩu gà lá é → Dạo Quảng trường.",
+      ids: ["pho-tho-chu-gia", "vuon-dau-chu-hung", "com-nha-linh", "blue-dream-bread", "langfarm-bui-thi-xuan", "lau-ga-tao-ngo", "quang-truong-lam-vien"]
+    },
     {
       title: "📸 Tuyến Sống Ảo Ghiền Đà Lạt (Don Bosco – Nguyễn Khuyến – Hàn Thuyên – Đồi Ngô Quyền – Persimmon – Tháp Vinaphone)",
       desc: "Gom trọn các góc chụp mới từ bộ ảnh Ghiền Đà Lạt theo cung đường từ P.5/P.6 qua trung tâm tới Hùng Vương.",
@@ -99,7 +125,7 @@
   const tomorrow = () => { const d = new Date(); d.setDate(d.getDate() + 1); return d.toISOString().slice(0, 10); };
   const defaultState = () => ({
     days: 3, startDate: tomorrow(), start: { ...DALAT_CENTER },
-    cats: ["may", "tuonghoa", "checkin", "cafe", "an", "nuong", "dem"], sunrise: true, autofill: true,
+    cats: ["may", "tuonghoa", "checkin", "cafe", "an", "nuong", "dem"], vibe: "balanced", sunrise: true, autofill: true,
     wish: [], plan: [[], [], []], active: 0, welcomed: false, hiddenCats: [], customPlaces: []
   });
   let state = defaultState();
@@ -148,34 +174,76 @@
   const effSlot = p => (p.slot === "sunrise" && !state.sunrise) ? "morning" : p.slot;
   const isEat = p => EAT_CATS.includes(p.cat) && effSlot(p) !== "sunrise";
   const isSight = p => !isEat(p);
+  const LUNCH_PRIORITY_IDS = new Set([
+    "com-lam-ga-nuong-lua-hong", "tiem-ga-tuk-tuk", "com-nha-linh",
+    "banh-beo-so-4", "nem-nuong-ba-hung", "com-nieu-nhu-ngoc",
+    "tiem-com-nha-gach", "bep-1985-da-lat", "tiem-com-ngay-ba-bua",
+    "com-nieu-vinh-ky", "kaki-ramen", "tiem-ga-lung-chung-doi"
+  ]);
+  const NIGHT_WALK_GROUPS = [
+    ["cho-dem", "dau-tay-lac-cho-dem"],
+    ["sua-dau-nanh-tbh", "sua-dau-nanh-co-lan", "che-he-da-lat"],
+    ["quang-truong-lam-vien", "ho-xuan-huong", "thap-vinaphone"]
+  ];
+  const NIGHT_WALK_IDS = new Set(NIGHT_WALK_GROUPS.flat());
+  const isLunchPlace = p => LUNCH_PRIORITY_IDS.has(p.id) || (p.cat === "an" && effSlot(p) === "lunch");
+  const isDinnerPlace = p => (p.cat === "nuong" && p.id !== "tiem-ga-lung-chung-doi") || (p.cat === "an" && effSlot(p) === "dinner");
+  function effPhase(e) {
+    if (e?.phase) return e.phase;
+    const p = P[e.id], s = effSlot(p);
+    if (s === "sunrise") return "sunrise";
+    if (p.cat === "an" && s === "breakfast") return "breakfast";
+    if (isLunchPlace(p)) return "lunch";
+    if (isDinnerPlace(p)) return "dinner";
+    if ((p.cat === "dem" && s === "night") || (p.cat === "bar" && s === "night") || p.id === "thap-vinaphone") return "night";
+    if (s === "sunset") return "sunset";
+    if (s === "afternoon") return "afternoon";
+    if (p.cat === "cafe" && s === "any") return "afternoon";
+    return "morning";
+  }
+  const PHASE_RANK = { sunrise: 0, breakfast: 1, morning: 2, lunch: 3, afternoon: 4, sunset: 5, dinner: 6, night: 7 };
+  const PHASE_META = {
+    sang:  "🌅 Buổi sáng · Săn mây, ăn sáng & check-in",
+    trua:  "🍚 Buổi trưa · Ăn trưa nghỉ chân",
+    chieu: "☕ Buổi chiều · Cafe & check-in chụp hình",
+    toi:   "🔥 Buổi tối · BBQ, nướng & lẩu nóng",
+    dem:   "🌙 Dạo đêm · Chợ đêm, sữa nóng & quảng trường"
+  };
+  function phaseGroup(phase) {
+    if (phase === "sunrise" || phase === "breakfast" || phase === "morning") return "sang";
+    if (phase === "lunch") return "trua";
+    if (phase === "afternoon" || phase === "sunset") return "chieu";
+    if (phase === "dinner") return "toi";
+    return "dem";
+  }
 
   // ───────── Timeline ─────────
-  const WAIT_FROM = { breakfast: "06:30", lunch: "11:00", sunset: "16:00", dinner: "17:30", night: "19:00" };
+  const WAIT_FROM = { breakfast: "06:45", lunch: "11:15", afternoon: "13:15", sunset: "16:00", dinner: "17:45", night: "19:30" };
   function timeline(entries, start = state.start) {
     const out = [];
     let cur = start, t;
     const first = entries[0] && P[entries[0].id];
-    if (first && effSlot(first) === "sunrise") t = toMin("05:00") - travelMin(start, first);
-    else t = toMin("07:00");
+    if (first && effPhase(entries[0]) === "sunrise") t = toMin("05:00") - travelMin(start, first);
+    else t = toMin("07:30");
     const departAt = t;
     let totalKm = 0;
     entries.forEach((e, i) => {
       const p = P[e.id];
       const legKm = roadKm(cur, p), legMin = travelMin(cur, p);
       let arrive = t + legMin;
-      const slot = effSlot(p);
+      const phase = effPhase(e);
       let earliest = openRange(p)[0];
-      if (WAIT_FROM[slot]) earliest = Math.max(earliest, toMin(WAIT_FROM[slot]));
-      if (slot === "sunrise" && i === 0) earliest = Math.max(earliest, toMin("05:00"));
+      if (WAIT_FROM[phase]) earliest = Math.max(earliest, toMin(WAIT_FROM[phase]));
+      if (phase === "sunrise" && i === 0) earliest = Math.max(earliest, toMin("05:00"));
       const wait = Math.max(0, earliest - arrive);
       const begin = arrive + wait;
       const warn = [];
       const [, close] = openRange(p);
       if (begin > close) warn.push("Có thể đã đóng cửa (" + p.open + ")");
       else if (begin + p.stay > close + 15) warn.push("Đóng cửa lúc " + fmt(close));
-      if (slot === "sunrise" && begin > toMin("06:30")) warn.push("Tới muộn, mây có thể đã tan");
-      if (slot === "lunch" && begin > toMin("14:00")) warn.push("Ăn trưa hơi muộn");
-      out.push({ e, p, legKm, legMin, arrive, wait, begin, end: begin + p.stay, warn });
+      if (phase === "sunrise" && begin > toMin("06:30")) warn.push("Tới muộn, mây có thể đã tan");
+      if (phase === "lunch" && begin > toMin("14:00")) warn.push("Ăn trưa hơi muộn");
+      out.push({ e, p, phase, legKm, legMin, arrive, wait, begin, end: begin + p.stay, warn });
       totalKm += legKm;
       t = begin + p.stay; cur = p;
     });
@@ -185,7 +253,7 @@
   }
   function routeKm(entries) { return timeline(entries).totalKm; }
 
-  // ───────── Ordering one day ─────────
+  // ───────── Ordering one day (5 chặng: Sáng → Trưa → Chiều → Tối → Dạo đêm) ─────────
   function nnOrder(list, from) {
     const rest = [...list], out = [];
     let cur = from;
@@ -196,23 +264,43 @@
     }
     return out;
   }
-  function slotWindow(p) {
-    const s = effSlot(p);
-    if (p.cat === "cafe" && s === "any") return [toMin("07:30"), toMin("16:30")];
-    const w = SLOTS[s] || SLOTS.any; return [toMin(w.from), toMin(w.to)];
+  function chainOrder(list, fromPt, toPt) {
+    if (list.length <= 1) return [...list];
+    const rest = [...list], out = [];
+    let cur = fromPt;
+    const anchor = toPt || fromPt;
+    while (rest.length) {
+      let bi = 0, bs = Infinity;
+      rest.forEach((e, i) => {
+        const p = P[e.id];
+        const s = km(cur, p) + (rest.length > 1 ? km(p, anchor) * 0.25 : 0);
+        if (s < bs) { bs = s; bi = i; }
+      });
+      const e = rest.splice(bi, 1)[0]; out.push(e); cur = P[e.id];
+    }
+    return out;
+  }
+  function slotWindow(p, e) {
+    const ph = e ? effPhase(e) : effSlot(p);
+    if (ph === "afternoon" || (p.cat === "cafe" && effSlot(p) === "any")) return [toMin("13:15"), toMin("17:15")];
+    const w = SLOTS[ph] || SLOTS.any; return [toMin(w.from), toMin(w.to)];
   }
   function insertionCost(seq, e, i, baseKm) {
     const cand = seq.slice(0, i).concat([e], seq.slice(i));
     const tl = timeline(cand);
     const st = tl.stops[i];
-    const [from, to] = slotWindow(P[e.id]);
+    const [from, to] = slotWindow(P[e.id], e);
     const late = Math.max(0, st.begin - to), early = Math.max(0, from - st.arrive);
+    const r = PHASE_RANK[st.phase] ?? 2;
+    let orderPen = 0;
+    for (let k = 0; k < i; k++) if ((PHASE_RANK[tl.stops[k].phase] ?? 2) > r) orderPen += 45;
+    for (let k = i + 1; k < tl.stops.length; k++) if ((PHASE_RANK[tl.stops[k].phase] ?? 2) < r) orderPen += 45;
     const lateAll = tl.stops.reduce((s, x) => s + (x.warn.length ? 30 : 0), 0);
-    return (tl.totalKm - baseKm) * 3 + late * 0.9 + early * 0.25 + lateAll;
+    return (tl.totalKm - baseKm) * 3 + late * 0.9 + early * 0.25 + orderPen + lateAll;
   }
   function bestInsert(seq, e) {
     const baseKm = routeKm(seq);
-    const lockFirst = seq[0] && effSlot(P[seq[0].id]) === "sunrise" ? 1 : 0;
+    const lockFirst = seq[0] && effPhase(seq[0]) === "sunrise" ? 1 : 0;
     let best = { cost: Infinity, i: seq.length };
     for (let i = lockFirst; i <= seq.length; i++) {
       const c = insertionCost(seq, e, i, baseKm);
@@ -220,45 +308,154 @@
     }
     return best;
   }
-  const EAT_ORDER = { breakfast: 0, any: 1, lunch: 2, afternoon: 3, morning: 1, sunset: 4, dinner: 5, night: 6 };
   function orderDay(entries) {
     const S = state.start;
-    const sights = entries.filter(e => isSight(P[e.id]));
-    const eats = entries.filter(e => isEat(P[e.id]));
-    const sun = sights.filter(e => effSlot(P[e.id]) === "sunrise")
-      .sort((a, b) => (P[b.id].pick ? 1 : 0) - (P[a.id].pick ? 1 : 0));
-    const firstSun = sun[0];
-    const others = sights.filter(e => e !== firstSun);
-    let seq = firstSun ? [firstSun, ...nnOrder(others, P[firstSun.id])] : nnOrder(others, S);
-    // nếu không săn mây: đảo chiều nếu đi điểm xa trước rồi về gần ngắn hơn
-    if (!firstSun && seq.length > 2) {
-      const rev = [...seq].reverse();
-      if (routeKm(rev) < routeKm(seq) - 0.3) seq = rev;
+    const buckets = { sun: [], breakfast: [], lunch: [], dinner: [], night: [], sunset: [], cafes: [], sights: [] };
+    entries.forEach(e => {
+      const p = P[e.id], ph = effPhase(e);
+      if (ph === "sunrise") buckets.sun.push(e);
+      else if (ph === "breakfast") buckets.breakfast.push(e);
+      else if (ph === "lunch") buckets.lunch.push(e);
+      else if (ph === "dinner") buckets.dinner.push(e);
+      else if (ph === "night") buckets.night.push(e);
+      else if (ph === "sunset") buckets.sunset.push(e);
+      else if (p.cat === "cafe") buckets.cafes.push(e);
+      else buckets.sights.push(e);
+    });
+    buckets.sun.sort((a, b) => (P[b.id].pick ? 1 : 0) - (P[a.id].pick ? 1 : 0));
+    const firstSun = buckets.sun[0] ? [buckets.sun[0]] : [];
+    if (buckets.sun.length > 1) buckets.sights.push(...buckets.sun.slice(1));
+
+    const morningSights = [], afternoonSights = [], flexSights = [];
+    buckets.sights.forEach(e => {
+      const p = P[e.id];
+      if (e.phase === "morning" || openRange(p)[1] < toMin("15:30")) morningSights.push(e);
+      else if (e.phase === "afternoon" || effSlot(p) === "afternoon") afternoonSights.push(e);
+      else flexSights.push(e);
+    });
+    // Điểm xa trung tâm xếp đi buổi sáng, giữ tổng thời lượng sáng hợp lý để ăn trưa đúng giờ (11:15–13:00)
+    flexSights.sort((a, b) => km(S, P[b.id]) - km(S, P[a.id]));
+    let morningMin = firstSun.length ? 85 : 0;
+    morningSights.forEach(e => { morningMin += (P[e.id].stay || 50); });
+    const morningBudget = firstSun.length ? 1 : 2;
+    flexSights.forEach(e => {
+      const st = P[e.id].stay || 50;
+      if (morningSights.length < morningBudget && morningMin + st <= 165) {
+        morningSights.push(e);
+        morningMin += st;
+      } else {
+        afternoonSights.push(e);
+      }
+    });
+
+    const morningCafes = [], afternoonCafes = [];
+    buckets.cafes.forEach(e => {
+      const p = P[e.id];
+      if (e.phase === "morning" || (!e.phase && effSlot(p) === "morning")) morningCafes.push(e);
+      else afternoonCafes.push(e);
+    });
+    if (!afternoonCafes.length && !buckets.sunset.length && morningCafes.length >= 2) {
+      morningCafes.sort((a, b) => km(S, P[b.id]) - km(S, P[a.id]));
+      afternoonCafes.push(morningCafes.pop());
     }
-    eats.sort((a, b) => (EAT_ORDER[effSlot(P[a.id])] ?? 3) - (EAT_ORDER[effSlot(P[b.id])] ?? 3));
-    for (const e of eats) { const b = bestInsert(seq, e); seq.splice(b.i, 0, e); }
-    return seq;
+
+    const lunchAnchor = buckets.lunch.length ? centroid(buckets.lunch.map(e => e.id)) : S;
+    const afterSunrisePt = firstSun.length ? P[firstSun[0].id] : S;
+    const bfOrdered = chainOrder(buckets.breakfast, afterSunrisePt, morningSights.length ? P[morningSights[0].id] : lunchAnchor);
+    const afterBfPt = bfOrdered.length ? P[bfOrdered[bfOrdered.length - 1].id] : afterSunrisePt;
+
+    const tag = (list, ph) => list.map(e => (e.phase === ph ? e : { ...e, phase: ph }));
+    const mItemsRaw = [];
+    if (!firstSun.length && !bfOrdered.length && morningCafes.length) {
+      const cOrd = chainOrder(morningCafes, afterBfPt, lunchAnchor);
+      mItemsRaw.push(...tag(cOrd, "morning"), ...tag(chainOrder(morningSights, P[cOrd[cOrd.length - 1].id], lunchAnchor), "morning"));
+    } else {
+      mItemsRaw.push(...tag(chainOrder([...morningCafes, ...morningSights], afterBfPt, lunchAnchor), "morning"));
+    }
+
+    const morningSeq = [...tag(firstSun, "sunrise"), ...tag(bfOrdered, "breakfast"), ...mItemsRaw];
+    const lastMorningPt = morningSeq.length ? P[morningSeq[morningSeq.length - 1].id] : S;
+
+    const preDinnerAnchor = buckets.sunset.length
+      ? P[buckets.sunset[0].id]
+      : (buckets.dinner.length ? P[buckets.dinner[0].id] : S);
+    const aftPool = [...afternoonSights, ...afternoonCafes];
+    const lunchSeq = tag(chainOrder(buckets.lunch, lastMorningPt, aftPool.length ? P[aftPool[0].id] : preDinnerAnchor), "lunch");
+    const lastLunchPt = lunchSeq.length ? P[lunchSeq[lunchSeq.length - 1].id] : lastMorningPt;
+
+    const dinnerAnchor = buckets.dinner.length ? centroid(buckets.dinner.map(e => e.id)) : S;
+    const aftSightsOrd = tag(chainOrder(afternoonSights, lastLunchPt, afternoonCafes.length ? P[afternoonCafes[0].id] : (buckets.sunset.length ? P[buckets.sunset[0].id] : dinnerAnchor)), "afternoon");
+    const afterAftSightPt = aftSightsOrd.length ? P[aftSightsOrd[aftSightsOrd.length - 1].id] : lastLunchPt;
+    const aftCafeOrd = tag(chainOrder(afternoonCafes, afterAftSightPt, buckets.sunset.length ? P[buckets.sunset[0].id] : dinnerAnchor), "afternoon");
+    const afterAftCafePt = aftCafeOrd.length ? P[aftCafeOrd[aftCafeOrd.length - 1].id] : afterAftSightPt;
+    const sunsetOrd = tag(chainOrder(buckets.sunset, afterAftCafePt, dinnerAnchor), "sunset");
+    const afterAftPt = sunsetOrd.length ? P[sunsetOrd[sunsetOrd.length - 1].id] : afterAftCafePt;
+
+    const nightAnchor = buckets.night.length ? P[buckets.night[0].id] : S;
+    const dinnerSeq = tag(chainOrder(buckets.dinner, afterAftPt, nightAnchor), "dinner");
+    const lastDinnerPt = dinnerSeq.length ? P[dinnerSeq[dinnerSeq.length - 1].id] : afterAftPt;
+    const nightSeq = tag(chainOrder(buckets.night, lastDinnerPt, S), "night");
+
+    return [...morningSeq, ...lunchSeq, ...aftSightsOrd, ...aftCafeOrd, ...sunsetOrd, ...dinnerSeq, ...nightSeq];
   }
+
+  // ───────── Vibe preference sets (Gen Z viral 2025–2026) ─────────
+  const CHILL_CAFES = new Set(["lung-chung", "half-circle", "khu-vuon-mua-he", "tui-mo-to", "in-the-forest", "still-cafe", "tung-cafe", "binh-minh-oi", "loi-cua-gio", "doi-mot-nguoi", "cheo-veooo"]);
+  const CHILL_LUNCH = new Set(["com-nha-linh", "bep-1985-da-lat", "tiem-com-ngay-ba-bua", "com-nieu-nhu-ngoc", "com-nieu-vinh-ky", "tiem-com-nha-gach"]);
+  const CHILL_DINNER = new Set(["nuong-mau-dich", "tiem-nuong-chiec-ruong", "tiem-nuong-thuong-thuong", "tui-nuong-lavender", "tiem-nuong-xom-leo", "lau-ga-tao-ngo"]);
+  const CHILL_NIGHT = ["sua-dau-nanh-tbh", "quang-truong-lam-vien", "le-retour-wine-bar", "on-the-rocks", "ho-xuan-huong", "blue-hour-tavern"];
+  const PHOTO_CAFES = new Set(["yooberi", "hoa-xuong-rong", "blue-dream-bread", "lululola", "tui-mo-to", "binh-minh-oi", "loi-cua-gio", "dalat-mountain-view", "chuyen-cua-nang"]);
+  const FOOD_SNACKS = new Set(["kem-bo-thanh-thao", "kem-bo-nari", "yaourt-pho-mai-khe-sanh", "xap-xap-ba-trieu", "tiem-banh-cui", "banh-beo-so-4"]);
+  const FOOD_NIGHT = ["cho-dem", "xien-nuong-a-u", "sua-dau-nanh-co-lan", "banh-trang-112-nvt", "che-he-da-lat", "banh-trang-di-dinh"];
 
   // ───────── Auto plan ─────────
   const angDiff = (a, b) => { const d = Math.abs(a - b) % 360; return d > 180 ? 360 - d : d; };
   function defaultWish(n) {
+    const vibe = state.vibe || "balanced";
     const cats = state.cats.length ? state.cats : Object.keys(CATEGORIES);
-    const rank = p => (p.pick ? 2 : 0) + (p.hot ? 1 : 0);
-    const sights = PLACES.filter(p => cats.includes(p.cat) && isSight(p) && (p.pick || p.hot))
+    const sightCats = cats.filter(c => SIGHT_CATS.includes(c));
+    const rank = p => {
+      let s = (p.pick ? 2 : 0) + (p.hot ? 1 : 0);
+      if (vibe === "photo") {
+        if (p.cat === "tuonghoa" || p.cat === "checkin") s += 1.6;
+        if (p.season && /Ghiền|sốt|hồng|hoa/i.test(p.season)) s += 0.6;
+      } else if (vibe === "chill") {
+        if (p.cat === "thiennhien" || p.id === "suoi-tia" || p.id === "nha-tho-don-bosco" || p.id === "the-florest") s += 1.4;
+        if (km(state.start, p) <= 14) s += 0.5;
+      } else if (vibe === "food") {
+        if (km(state.start, p) <= 8) s += 1.0;
+      }
+      return s;
+    };
+    const sights = PLACES.filter(p => (sightCats.length ? sightCats.includes(p.cat) : isSight(p)) && isSight(p) && (p.pick || p.hot))
       .sort((a, b) => rank(b) - rank(a));
-    // Chọn các điểm săn mây rải đều các hướng khác nhau (cách nhau >= 45°) để mỗi ngày đi 1 hướng riêng
-    const allSun = sights.filter(p => effSlot(p) === "sunrise");
+    // Giới hạn số sáng dậy 4h–5h săn mây hợp lý theo nhịp chuyến đi (không ngày nào cũng dậy 4h)
+    const maxSun = !state.sunrise ? 0 : (vibe === "chill" || vibe === "food" ? 1 : Math.min(2, Math.max(1, Math.ceil(n / 2))));
+    const allSun = maxSun ? sights.filter(p => effSlot(p) === "sunrise") : [];
     const sun = [];
     for (const p of allSun) {
-      if (sun.length >= n) break;
+      if (sun.length >= maxSun) break;
       const b = bearing(state.start, p);
       if (sun.every(s => angDiff(b, bearing(state.start, s)) >= 45)) sun.push(p);
     }
-    for (const p of allSun) { if (sun.length >= n) break; if (!sun.includes(p)) sun.push(p); }
-    const rest = sights.filter(p => effSlot(p) !== "sunrise").slice(0, Math.max(2, n * 2 + 1));
-    const eats = PLACES.filter(p => cats.includes(p.cat) && isEat(p) && p.pick).slice(0, n * 2);
-    return [...sun, ...rest, ...eats].map(p => p.id);
+    for (const p of allSun) { if (sun.length >= maxSun) break; if (!sun.includes(p)) sun.push(p); }
+
+    const targetSights = vibe === "chill" ? Math.max(2, n)
+      : vibe === "food" ? Math.max(2, n)
+      : vibe === "photo" ? Math.max(4, n * 2)
+      : Math.max(3, Math.round(n * 1.6));
+    const restPool = sights.filter(p => effSlot(p) !== "sunrise" && effSlot(p) !== "night" && !NIGHT_WALK_IDS.has(p.id));
+    const rest = [];
+    for (const p of restPool) {
+      if (rest.length >= targetSights) break;
+      if (rest.length < n) {
+        const b = bearing(state.start, p);
+        if (rest.every(r => angDiff(b, bearing(state.start, r)) >= 35)) { rest.push(p); continue; }
+      }
+      if (!rest.includes(p)) rest.push(p);
+    }
+    for (const p of restPool) { if (rest.length >= targetSights) break; if (!rest.includes(p)) rest.push(p); }
+    return [...sun, ...rest].map(p => p.id);
   }
 
   function clusterByDirection(sightIds, n) {
@@ -314,83 +511,175 @@
     return Math.min(...ids.map(id => km(P[id], p)));
   }
 
-  function autoPlan() {
+  function autoPlan(manualIds = null) {
     const n = state.days;
+    const vibe = state.vibe || "balanced";
+    const vInfo = TRIP_VIBES[vibe] || TRIP_VIBES.balanced;
     if (!state.wish.length) state.wish = defaultWish(n);
+    const manualSet = new Set(manualIds || state.plan.flat().filter(e => e.manual).map(e => e.id));
     const wish = state.wish.filter(id => P[id]);
     const sightIds = wish.filter(id => isSight(P[id]));
     const eatIds = wish.filter(id => isEat(P[id]));
     const groups = clusterByDirection(sightIds, n);
     const used = new Set(wish);
-    // bổ sung điểm tham quan cho ngày quá trống
+    const minSight = vibe === "chill" || vibe === "food" ? 1 : 2;
     if (state.autofill) {
+      const cats = state.cats.filter(c => SIGHT_CATS.includes(c));
       groups.forEach(g => {
-        const cats = state.cats.filter(c => SIGHT_CATS.includes(c));
-        const pool = PLACES.filter(p => isSight(p) && !used.has(p.id) && p.hot && effSlot(p) !== "sunrise" && (cats.length ? cats.includes(p.cat) : true));
-        while (g.length < 2 && pool.length) {
+        const pool = PLACES.filter(p => isSight(p) && !used.has(p.id) && p.hot && effSlot(p) !== "sunrise" && effSlot(p) !== "night" &&
+          !NIGHT_WALK_IDS.has(p.id) && (cats.length ? cats.includes(p.cat) : true));
+        while (g.length < minSight && pool.length) {
           const c = centroid(g);
           pool.sort((a, b) => km(c, a) - km(c, b));
           const p = pool.shift(); g.push(p.id); used.add(p.id);
         }
       });
     }
-    let plan = groups.map(g => g.map(id => ({ id, auto: !wish.includes(id) })));
-    // gán quán ăn bạn chọn vào ngày đi ngang gần nhất
-    const slotCount = (day, slot) => day.filter(e => isEat(P[e.id]) && effSlot(P[e.id]) === slot).length;
+    let plan = groups.map(g => g.map(id => ({ id, auto: !wish.includes(id), manual: manualSet.has(id) })));
+    const phaseCount = (day, ph) => day.filter(e => effPhase(e) === ph).length;
     eatIds.forEach(id => {
-      const p = P[id], slot = effSlot(p);
+      const p = P[id], ph = effPhase({ id });
       let best = 0, bs = Infinity;
       plan.forEach((day, i) => {
-        const s = centroidDist(day.map(e => e.id), p) + slotCount(day, slot) * 6 + day.length * 0.3;
+        const s = centroidDist(day.map(e => e.id), p) + phaseCount(day, ph) * 6 + day.length * 0.3;
         if (s < bs) { bs = s; best = i; }
       });
-      plan[best].push({ id, auto: false });
+      plan[best].push({ id, auto: false, manual: manualSet.has(id) });
     });
     plan = plan.map(day => orderDay(day));
-    if (state.autofill) plan = plan.map(day => autofillDay(day, used));
-    // ngày có săn mây xa lên trước
+    if (state.autofill) plan = plan.map((day, idx) => orderDay(autofillDay(day, used, idx)));
     state.plan = plan;
     state.active = 0;
     save();
     renderAll(true);
-    toast("✨ Đã xếp " + n + " ngày theo từng hướng đi");
+    toast(`${vInfo.emoji} Đã xếp ${n} ngày kiểu "${vInfo.label}"`);
   }
 
-  function hasMeal(day, kind) {
-    return day.some(e => {
-      const p = P[e.id], s = effSlot(p);
-      if (kind === "cafe") return p.cat === "cafe";
-      if (kind === "night") return p.cat === "dem" && s === "night";
-      if (kind === "dinner") return (p.cat === "an" || p.cat === "nuong") && s === "dinner";
-      return p.cat === "an" && s === kind;
+  function pickBest(cands, anchorPt, bonusFn) {
+    if (!cands.length) return null;
+    const anchor = anchorPt || state.start;
+    let best = null, bs = Infinity;
+    cands.forEach(p => {
+      const s = km(anchor, p) + (p.pick ? -1.4 : 0) + (p.hot ? -0.9 : 0) + (bonusFn ? bonusFn(p) : 0);
+      if (s < bs) { bs = s; best = p; }
     });
+    return best;
   }
-  function candidatesFor(kind) {
-    return PLACES.filter(p => {
-      const s = effSlot(p);
-      if (kind === "breakfast") return p.cat === "an" && s === "breakfast";
-      if (kind === "lunch") return p.cat === "an" && (s === "lunch" || isOpenAt(p, toMin("12:00")) && s !== "dinner");
-      if (kind === "cafe") return p.cat === "cafe" && s !== "sunrise";
-      if (kind === "dinner") return (p.cat === "nuong" || p.cat === "an") && s === "dinner";
-      if (kind === "night") return p.cat === "dem" && s === "night";
-      return false;
-    });
-  }
-  function autofillDay(day, used) {
+  function autofillDay(day, used, dayIdx = 0) {
     let seq = [...day];
-    for (const kind of ["breakfast", "lunch", "cafe", "dinner", "night"]) {
-      if (hasMeal(seq, kind)) continue;
-      const cands = candidatesFor(kind).filter(p => !used.has(p.id));
-      if (!cands.length) continue;
-      const near = cands.map(p => ({ p, d: centroidDist(seq.map(e => e.id), p) })).sort((a, b) => a.d - b.d).slice(0, 6);
-      let best = null;
-      near.forEach(({ p }) => {
-        const e = { id: p.id, auto: true, as: kind };
-        const b = bestInsert(seq, e);
-        const bonus = (p.hot ? -1.5 : 0) + (p.id === "cho-dem" ? -6 : 0) + (p.pick ? -1 : 0);
-        if (!best || b.cost + bonus < best.cost) best = { e, cost: b.cost + bonus, i: b.i };
+    const S = state.start;
+    const vibe = state.vibe || "balanced";
+    const anchorIds = seq.filter(e => isSight(P[e.id]) && !NIGHT_WALK_IDS.has(e.id)).map(e => e.id);
+    const corridorPt = anchorIds.length ? centroid(anchorIds) : S;
+    const midPt = anchorIds.length ? { lat: (corridorPt.lat + S.lat) / 2, lng: (corridorPt.lng + S.lng) / 2 } : S;
+    const hasSun = seq.some(e => effPhase(e) === "sunrise");
+    const sunPt = hasSun ? P[seq.find(e => effPhase(e) === "sunrise").id] : S;
+    const sightCats = state.cats.filter(c => SIGHT_CATS.includes(c));
+
+    // A) Buổi sáng: ăn sáng (hoặc cafe sáng chill) + điểm check-in sáng dọc tuyến
+    const hasMorningFoodOrCafe = seq.some(e => {
+      const ph = effPhase(e);
+      return ph === "breakfast" || (P[e.id].cat === "cafe" && ph === "morning");
+    });
+    if (!hasMorningFoodOrCafe) {
+      const allowAn = !state.cats.length || state.cats.includes("an");
+      const allowCafe = !state.cats.length || state.cats.includes("cafe");
+      let pick = null, ph = "breakfast";
+      if (allowAn) {
+        const bfCands = PLACES.filter(p => !used.has(p.id) && p.cat === "an" && effSlot(p) === "breakfast");
+        pick = pickBest(bfCands, hasSun ? { lat: (sunPt.lat + corridorPt.lat) / 2, lng: (sunPt.lng + corridorPt.lng) / 2 } : corridorPt);
+      }
+      if (!pick && allowCafe) {
+        const cfCands = PLACES.filter(p => !used.has(p.id) && p.cat === "cafe" && effSlot(p) !== "sunrise" && effSlot(p) !== "sunset");
+        pick = pickBest(cfCands, corridorPt);
+        ph = "morning";
+      }
+      if (pick) { seq.push({ id: pick.id, auto: true, phase: ph }); used.add(pick.id); }
+    }
+    const morningSightCount = seq.filter(e => isSight(P[e.id]) && effPhase(e) === "morning").length;
+    if (morningSightCount === 0 && !hasSun) {
+      const mCands = PLACES.filter(p => !used.has(p.id) && isSight(p) && effSlot(p) !== "sunrise" && effSlot(p) !== "night" &&
+        !NIGHT_WALK_IDS.has(p.id) && (sightCats.length ? sightCats.includes(p.cat) : true));
+      const pick = pickBest(mCands, corridorPt, p => (vibe === "photo" && p.cat === "tuonghoa" ? -1.5 : 0));
+      if (pick) { seq.push({ id: pick.id, auto: true, phase: "morning" }); used.add(pick.id); }
+    }
+
+    // B) Buổi trưa: 1 quán ăn trưa đúng điệu dọc tuyến (gà nướng cơm lam, cơm nhà Linh, nem nướng, bánh bèo, cơm niêu...)
+    if (!seq.some(e => effPhase(e) === "lunch")) {
+      const prioCands = PLACES.filter(p => !used.has(p.id) && LUNCH_PRIORITY_IDS.has(p.id));
+      const otherCands = PLACES.filter(p => !used.has(p.id) && isLunchPlace(p));
+      const lunchPool = prioCands.length ? prioCands : (otherCands.length ? otherCands : PLACES.filter(p => !used.has(p.id) && p.cat === "an" && isOpenAt(p, toMin("12:00"))));
+      const pick = pickBest(lunchPool, midPt, p => (LUNCH_PRIORITY_IDS.has(p.id) ? -2.2 : 0) + (vibe === "chill" && CHILL_LUNCH.has(p.id) ? -2.4 : 0));
+      if (pick) { seq.push({ id: pick.id, auto: true, phase: "lunch" }); used.add(pick.id); }
+    }
+
+    // C) Buổi chiều: check-in / ăn xế + cafe chiều chill / ngắm hoàng hôn
+    const orderedPre = orderDay(seq);
+    const hasAftSight = orderedPre.some(e => isSight(P[e.id]) && effPhase(e) === "afternoon");
+    if (!hasAftSight && vibe !== "chill") {
+      if (vibe === "food") {
+        const snCands = PLACES.filter(p => !used.has(p.id) && FOOD_SNACKS.has(p.id));
+        const pick = pickBest(snCands, midPt);
+        if (pick) { seq.push({ id: pick.id, auto: true, phase: "afternoon" }); used.add(pick.id); }
+      } else {
+        const aCands = PLACES.filter(p => !used.has(p.id) && isSight(p) && effSlot(p) !== "sunrise" && effSlot(p) !== "night" &&
+          !NIGHT_WALK_IDS.has(p.id) && openRange(p)[1] >= toMin("16:30") && (sightCats.length ? sightCats.includes(p.cat) : true));
+        const pick = pickBest(aCands, midPt, p => (effSlot(p) === "afternoon" ? -1.8 : 0) + (vibe === "photo" && p.cat === "tuonghoa" ? -1.8 : 0));
+        if (pick) { seq.push({ id: pick.id, auto: true, phase: "afternoon" }); used.add(pick.id); }
+      }
+    }
+    const hasAftCafe = seq.some(e => P[e.id].cat === "cafe" && ["afternoon", "sunset"].includes(effPhase(e)));
+    if (!hasAftCafe) {
+      const cCands = PLACES.filter(p => !used.has(p.id) && p.cat === "cafe" && effSlot(p) !== "sunrise");
+      const pick = pickBest(cCands, midPt, p => {
+        let b = effSlot(p) === "sunset" || effSlot(p) === "afternoon" ? -1.4 : 0;
+        if (vibe === "chill" && CHILL_CAFES.has(p.id)) b -= 2.5;
+        if (vibe === "photo" && PHOTO_CAFES.has(p.id)) b -= 2.5;
+        return b;
       });
-      if (best) { seq.splice(best.i, 0, best.e); used.add(best.e.id); }
+      if (pick) {
+        seq.push({ id: pick.id, auto: true, phase: effSlot(pick) === "sunset" ? "sunset" : "afternoon" });
+        used.add(pick.id);
+      }
+    }
+
+    // D) Buổi tối: 1 quán BBQ / Nướng / Lẩu nóng
+    if (!seq.some(e => effPhase(e) === "dinner")) {
+      const dCands = PLACES.filter(p => !used.has(p.id) && isDinnerPlace(p));
+      const fallback = dCands.length ? dCands : PLACES.filter(p => !used.has(p.id) && p.cat === "nuong");
+      const pick = pickBest(fallback, { lat: (midPt.lat + S.lat) / 2, lng: (midPt.lng + S.lng) / 2 },
+        p => (vibe === "chill" && CHILL_DINNER.has(p.id) ? -2.2 : 0));
+      if (pick) { seq.push({ id: pick.id, auto: true, phase: "dinner" }); used.add(pick.id); }
+    }
+
+    // E) Dạo đêm: Xoay vòng theo vibe (Chợ đêm / Uống sữa nóng / Quảng trường / Bar nhẹ)
+    if (!seq.some(e => effPhase(e) === "night")) {
+      let nPick = null;
+      if (vibe === "chill") {
+        const id = CHILL_NIGHT.filter(x => P[x] && !used.has(x))[dayIdx % CHILL_NIGHT.length] || CHILL_NIGHT.find(x => P[x] && !used.has(x));
+        if (id) nPick = P[id];
+      } else if (vibe === "food") {
+        const id = FOOD_NIGHT.find((x, k) => k >= dayIdx % FOOD_NIGHT.length && P[x] && !used.has(x)) || FOOD_NIGHT.find(x => P[x] && !used.has(x));
+        if (id) nPick = P[id];
+      }
+      if (!nPick && state.cats.includes("bar") && dayIdx % 4 === 3) {
+        const bCands = PLACES.filter(p => !used.has(p.id) && p.cat === "bar" && effSlot(p) === "night");
+        nPick = pickBest(bCands, S);
+      }
+      if (!nPick) {
+        const grp = NIGHT_WALK_GROUPS[dayIdx % NIGHT_WALK_GROUPS.length];
+        const id = grp.find(x => P[x] && !used.has(x));
+        if (id) nPick = P[id];
+      }
+      if (!nPick) {
+        const anyId = [...NIGHT_WALK_IDS].find(x => P[x] && !used.has(x));
+        if (anyId) nPick = P[anyId];
+      }
+      if (!nPick) {
+        const fallback = PLACES.filter(p => !used.has(p.id) && p.cat === "dem" && effSlot(p) === "night");
+        nPick = pickBest(fallback, S);
+      }
+      if (nPick) { seq.push({ id: nPick.id, auto: true, phase: "night" }); used.add(nPick.id); }
     }
     return seq;
   }
@@ -701,7 +990,7 @@
   function addToDay(id, d = state.active) {
     const cur = dayOf(id);
     if (cur >= 0) { toast(`Đã có trong Ngày ${cur + 1} rồi nha`); return; }
-    const e = { id, auto: false };
+    const e = { id, auto: false, manual: true };
     const b = bestInsert(state.plan[d], e);
     state.plan[d].splice(b.i, 0, e);
     if (!state.wish.includes(id)) state.wish.push(id);
@@ -882,16 +1171,22 @@
         <li class="stop start-stop"><div class="stop-main"><div class="num home">🏨</div><div class="body">
           <div class="time">${fmt(tl.departAt)} · Xuất phát</div><div class="title">${esc(state.start.name)}</div>
           ${hasSun ? '<div class="meta">⏰ Báo thức sớm, áo ấm, đổ đầy xăng nha!</div>' : ""}</div></div></li>`;
+      let lastGroup = null;
       tl.stops.forEach((s, k) => {
         const p = s.p, c = CATEGORIES[p.cat], imgs = imgsOf(p);
         const prev = k === 0 ? state.start : tl.stops[k - 1].p;
+        const grp = phaseGroup(s.phase);
+        if (grp !== lastGroup) {
+          html += `<li class="phase-sep"><span>${PHASE_META[grp]}</span></li>`;
+          lastGroup = grp;
+        }
         html += `<li class="leg"><span>🛵 ${s.legKm.toFixed(1)} km · ~${s.legMin} phút</span>${s.wait > 40 ? `<span class="free">☕ rảnh ~${Math.round(s.wait / 60 * 10) / 10}h</span>` : ""}</li>`;
         html += `<li class="stop ${s.e.done ? "visited" : ""}" style="--i:${Math.min(k, 8)};--c:${color}" draggable="true" data-idx="${k}">
           <div class="stop-main">
             <div class="num">${s.e.done ? "✓" : k + 1}</div>
             <div class="thumb" data-gal="${p.id}" style="${imgStyle(p)}">${imgs.length > 1 ? `<span class="thumb-cnt">${imgs.length}</span>` : ""}</div>
             <div class="body">
-              <div class="time">${fmt(s.begin)} – ${fmt(s.end)} · ${SLOTS[effSlot(p)].label}</div>
+              <div class="time">${fmt(s.begin)} – ${fmt(s.end)} · ${(SLOTS[s.phase] || SLOTS[effSlot(p)]).label}</div>
               <div class="title" data-focus="${p.id}">${c.emoji} ${esc(p.name)}</div>
               <div class="meta">${esc(p.price)}</div>
               ${p.hot || s.e.auto || s.warn.length ? `<div class="badges">${p.hot ? '<span class="badge">🔥 Hot</span>' : ""}${s.e.auto ? '<span class="badge suggest">✨ Gợi ý tiện đường</span>' : ""}${s.warn.map(w => `<span class="badge warn">⚠️ ${esc(w)}</span>`).join("")}</div>` : ""}
@@ -1122,6 +1417,14 @@
     $("#w-sunrise").checked = state.sunrise;
     $("#w-autofill").checked = state.autofill;
     const sel = new Set(state.cats);
+    const curVibe = state.vibe || "balanced";
+    $("#w-vibes").innerHTML = Object.entries(TRIP_VIBES).map(([k, v]) =>
+      `<button type="button" class="vibe-card ${curVibe === k ? "on" : ""}" data-wvibe="${k}"><b>${v.emoji} ${v.label}</b><small>${v.desc}</small></button>`
+    ).join("");
+    $$("#w-vibes .vibe-card").forEach(b => b.onclick = () => {
+      $$("#w-vibes .vibe-card").forEach(x => x.classList.remove("on"));
+      b.classList.add("on");
+    });
     $("#w-cats").innerHTML = Object.entries(CATEGORIES).map(([k, c]) => `<button type="button" class="chip ${sel.has(k) ? "on" : ""}" data-cat="${k}">${c.emoji} ${esc(c.label)}</button>`).join("");
     $$("#w-cats .chip").forEach(b => b.onclick = () => b.classList.toggle("on"));
   }
@@ -1130,6 +1433,8 @@
     state.startDate = $("#w-date").value;
     state.sunrise = $("#w-sunrise").checked;
     state.autofill = $("#w-autofill").checked;
+    const vBtn = $("#w-vibes .vibe-card.on");
+    if (vBtn) state.vibe = vBtn.dataset.wvibe;
     state.cats = $$("#w-cats .chip.on").map(b => b.dataset.cat);
     state.welcomed = true;
     normalizePlan();
@@ -1138,18 +1443,19 @@
   $$(".stepper button").forEach(b => b.onclick = () => { const i = $("#w-days"); i.value = Math.max(1, Math.min(7, (+i.value || 3) + +b.dataset.step)); });
   $("#w-go").onclick = () => {
     readWelcome();
-    // giữ lại các điểm bạn tự thêm, bổ sung điểm hot theo sở thích mới
-    const keep = state.plan.flat().filter(e => !e.auto).map(e => e.id);
+    // giữ lại các điểm bạn tự thêm, tạo lại danh sách gợi ý chuẩn theo phong cách đã chọn
+    const keep = state.plan.flat().filter(e => e.manual).map(e => e.id);
     state.wish = [...new Set([...keep, ...defaultWish(state.days)])];
-    autoPlan(); switchTab("plan");
+    autoPlan(keep); switchTab("plan");
   };
   $("#w-skip").onclick = () => { const first = !state.welcomed; readWelcome(); save(); renderAll(true); if (first) switchTab("explore"); else toast("✓ Đã lưu thiết lập chuyến đi"); };
   $("#w-close").onclick = () => $("#welcome").classList.add("hidden");
 
   // ───────── Tabs / misc ─────────
-  function runAutoPlan() {
-    state.wish = [...new Set([...state.wish, ...state.plan.flat().filter(e => !e.auto).map(e => e.id)])];
-    autoPlan();
+  function runAutoPlan(onlyManual = false) {
+    const keep = state.plan.flat().filter(e => onlyManual ? e.manual : (e.manual || !e.auto)).map(e => e.id);
+    state.wish = [...new Set([...keep, ...defaultWish(state.days)])];
+    autoPlan(keep);
   }
   function updateTopFab() {
     const activeBody = $(".tab-body.active");
@@ -1194,14 +1500,29 @@
     $$("[data-preset]").forEach(b => b.onclick = () => {
       const r = ROUTE_PRESETS[+b.dataset.preset];
       const apply = () => {
-        const usedOther = new Set(state.plan.flatMap((d, idx) => idx === state.active ? [] : d.map(e => e.id)));
-        state.plan[state.active] = r.ids.filter(id => P[id] && !usedOther.has(id)).map(id => ({ id, auto: false }));
+        const ids = r.ids.filter(id => P[id]);
+        const idSet = new Set(ids);
+        state.plan = state.plan.map((d, idx) => idx === state.active
+          ? orderDay(ids.map(id => ({ id, auto: false, manual: true })))
+          : d.filter(e => !idSet.has(e.id)));
         save(); renderAll(true);
         $(".presets-box").open = false;
-        toast(`🧭 Đã nạp cung đường vào Ngày ${state.active + 1}`);
+        toast(`🧭 Đã nạp ${ids.length} điểm của cung đường vào Ngày ${state.active + 1}`);
       };
       if (state.plan[state.active].length) confirmSheet(`Thay Ngày ${state.active + 1} bằng cung đường này?`, `${state.plan[state.active].length} điểm hiện có của Ngày ${state.active + 1} sẽ được thay thế.`, "🧭 Thay bằng cung đường mẫu", apply, false);
       else apply();
+    });
+  }
+  function renderPlanVibes() {
+    const el = $("#plan-vibes");
+    if (!el) return;
+    const cur = state.vibe || "balanced";
+    el.innerHTML = Object.entries(TRIP_VIBES).map(([k, v]) =>
+      `<button type="button" class="vibe-pill ${cur === k ? "on" : ""}" data-pvibe="${k}" title="${esc(v.desc)}">${v.emoji} ${v.label}</button>`
+    ).join("");
+    $$("#plan-vibes .vibe-pill").forEach(b => b.onclick = () => {
+      state.vibe = b.dataset.pvibe;
+      runAutoPlan(true);
     });
   }
   function renderTrends() {
@@ -1231,7 +1552,7 @@
   function renderAll(fit) {
     $("#start-name").textContent = state.start.name;
     $("#days-val").textContent = state.days;
-    renderPresets(); renderDayTabs(); renderDay(); renderMap(fit); renderTrends();
+    renderPlanVibes(); renderPresets(); renderDayTabs(); renderDay(); renderMap(fit); renderTrends();
     if ($("#tab-explore").classList.contains("active")) renderExplore();
     if (cardPid) openMapCard(cardPid);
   }
@@ -1323,8 +1644,8 @@
   $("#days-minus").onclick = () => changeDays(-1);
   $("#days-plus").onclick = () => changeDays(1);
   $("#btn-autoplan").onclick = () => {
-    if (state.plan.flat().length) confirmSheet("Xếp lại toàn bộ lịch trình?", "Các điểm bạn tự thêm vẫn được giữ, app chỉ chia lại theo từng hướng đi cho đỡ vòng vèo.", "✨ Xếp lại ngay", runAutoPlan, false);
-    else runAutoPlan();
+    if (state.plan.flat().length) confirmSheet("Xếp lại toàn bộ lịch trình?", "Các điểm bạn tự thêm vẫn được giữ, app chỉ chia lại theo từng hướng đi cho đỡ vòng vèo.", "✨ Xếp lại ngay", () => runAutoPlan(true), false);
+    else runAutoPlan(true);
   };
   $("#btn-setup").onclick = openWelcome;
   $("#btn-start-change").onclick = chooseStart;
