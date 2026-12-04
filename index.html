@@ -3,160 +3,359 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <title>Đà Lạt Đi Đâu – Lên lịch trình theo cung đường</title>
+  <meta name="description" content="Lập lịch trình Đà Lạt theo từng hướng: săn mây, ăn món hot TikTok, cafe view đẹp, check-in tường hoa – lưu riêng từng tài khoản." />
   <meta name="theme-color" content="#0D9488" />
-  <title>Chuyến đi Đà Lạt 3N2Đ – Lập kế hoạch du lịch thông minh</title>
-  <meta name="description" content="Ứng dụng lên lịch trình du lịch Đà Lạt hiện đại: tối ưu lộ trình theo km, quản lý ngân sách, bản đồ số thứ tự & 171+ địa điểm chuẩn xác." />
   <link rel="icon" type="image/png" href="images/logo.png" />
-
-  <!-- Vietnamese Diacritic-Friendly Typography: Plus Jakarta Sans + Be Vietnam Pro -->
+  <link rel="apple-touch-icon" href="images/logo.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
-
-  <!-- Leaflet Maps -->
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-
-  <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: {
-            heading: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
-            sans: ['"Be Vietnam Pro"', 'system-ui', 'sans-serif'],
-          },
-          colors: {
-            tealbrand: {
-              DEFAULT: '#0D9488',
-              dark: '#0F766E',
-              soft: '#F0FDFA',
-              border: '#99F6E4',
-            },
-            coral: {
-              DEFAULT: '#FF5A5F',
-              soft: '#FFF1F2',
-            },
-            skyaccent: {
-              bg: '#E0F2FE',
-              text: '#0284C7',
-            },
-            canvas: '#F8FAFC',
-            slatehead: '#0F172A',
-            slatebody: '#475569',
-            slatemuted: '#94A3B8',
-            cardborder: '#E2E8F0',
-          },
-          boxShadow: {
-            card: '0 4px 12px rgba(15, 23, 42, 0.05)',
-            cardhover: '0 8px 24px rgba(15, 23, 42, 0.09)',
-            sheet: '0 -8px 30px rgba(15, 23, 42, 0.12)',
-          },
-          borderRadius: {
-            card: '14px',
-          }
-        }
-      }
-    };
-  </script>
-
-  <style>
-    html, body {
-      font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
-      line-height: 1.5;
-      background-color: #F8FAFC;
-      color: #0F172A;
-      -webkit-font-smoothing: antialiased;
-    }
-    h1, h2, h3, h4, .font-heading {
-      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-      line-height: 1.3;
-    }
-    .tabular-nums {
-      font-variant-numeric: tabular-nums;
-    }
-    /* Custom scrollbar for clean desktop split-screen */
-    .nice-scroll::-webkit-scrollbar {
-      width: 6px;
-      height: 6px;
-    }
-    .nice-scroll::-webkit-scrollbar-track {
-      background: transparent;
-    }
-    .nice-scroll::-webkit-scrollbar-thumb {
-      background: #CBD5E1;
-      border-radius: 999px;
-    }
-    .nice-scroll::-webkit-scrollbar-thumb:hover {
-      background: #94A3B8;
-    }
-    /* Leaflet custom numbered pin */
-    .dalat-pin-wrap {
-      background: transparent;
-      border: none;
-    }
-    .dalat-pin {
-      width: 32px;
-      height: 32px;
-      border-radius: 999px;
-      background: #0D9488;
-      color: #FFFFFF;
-      border: 2.5px solid #FFFFFF;
-      box-shadow: 0 4px 12px rgba(13, 148, 136, 0.35);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-family: 'Plus Jakarta Sans', sans-serif;
-      font-weight: 800;
-      font-size: 13px;
-      font-variant-numeric: tabular-nums;
-      transition: transform 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease;
-    }
-    .dalat-pin.active {
-      background: #FF5A5F;
-      transform: scale(1.22);
-      box-shadow: 0 6px 18px rgba(255, 90, 95, 0.45);
-      z-index: 999;
-    }
-    .dalat-start-pin {
-      width: 30px;
-      height: 30px;
-      border-radius: 999px;
-      background: #0284C7;
-      color: #FFFFFF;
-      border: 2.5px solid #FFFFFF;
-      box-shadow: 0 4px 12px rgba(2, 132, 199, 0.35);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 14px;
-    }
-    .leaflet-popup-content-wrapper {
-      border-radius: 14px;
-      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.14);
-      padding: 0;
-      overflow: hidden;
-    }
-    .leaflet-popup-content {
-      margin: 0;
-      font-family: 'Be Vietnam Pro', sans-serif;
-    }
-  </style>
+  <link rel="stylesheet" href="style.css?v=20261204p" />
 </head>
-<body class="bg-[#F8FAFC] text-[#0F172A] antialiased">
-  <div id="root"></div>
+<body>
+  <!-- Đăng nhập / Đăng ký -->
+  <div id="auth-modal" class="modal-backdrop hidden">
+    <div class="auth-card">
+      <div class="welcome-hero compact" style="background-image:url('images/hero.jpg')">
+        <div class="welcome-hero-text">
+          <span class="pill">🌷 Sổ tay hành trình của bạn</span>
+          <h1>Đà Lạt Đi Đâu?</h1>
+          <p>Đăng nhập để lưu &amp; mở lại lịch trình riêng nha.</p>
+        </div>
+      </div>
+      <div class="auth-body">
+        <div class="auth-tabs">
+          <button type="button" class="auth-tab active" data-auth-mode="login">Đăng nhập</button>
+          <button type="button" class="auth-tab" data-auth-mode="signup">Tạo tài khoản</button>
+        </div>
+        <form id="auth-form">
+          <label class="field">
+            <span id="lbl-user">Tên đăng nhập (hoặc Email)</span>
+            <input id="a-user" type="text" autocomplete="username" placeholder="vd: minhanh" required />
+          </label>
+          <label id="wrap-name" class="field hidden">
+            <span>Tên hiển thị của bạn</span>
+            <input id="a-name" type="text" autocomplete="name" placeholder="vd: Minh Anh" />
+          </label>
+          <label class="field">
+            <span>Mật khẩu</span>
+            <input id="a-pass" type="password" autocomplete="current-password" placeholder="Tối thiểu 4 ký tự" minlength="4" required />
+          </label>
+          <div id="auth-err" class="auth-err hidden"></div>
+          <button id="a-submit" type="submit" class="btn primary big block">Vào lịch trình của tôi</button>
+          <button id="a-guest" type="button" class="btn ghost block" style="margin-top:8px">Dùng thử không cần tài khoản</button>
+        </form>
 
-  <!-- Local verified Da Lat dataset & photo manifest -->
-  <script src="data.js?v=20261204p"></script>
-  <script src="images/places/manifest.js?v=20261204d"></script>
+        <div id="saved-users-box" class="saved-users hidden">
+          <div class="muted small">Tài khoản trên máy này (chạm để chọn nhanh):</div>
+          <div id="saved-users-list" class="user-chips"></div>
+        </div>
 
-  <!-- Map, React 18, Lucide Icons & Babel JSX compiler for zero-build live preview -->
+        <details class="cloud-box">
+          <summary>☁️ Đồng bộ Cloud (tuỳ chọn, cho máy tính ↔ điện thoại)</summary>
+          <p class="muted small" style="margin:6px 0">Mặc định tài khoản lưu ngay trên trình duyệt. Muốn đăng nhập bằng Email để tự đồng bộ nhiều máy, dán thông tin project <a href="https://supabase.com" target="_blank" rel="noopener">Supabase</a> miễn phí vào đây:</p>
+          <label class="field"><span>Supabase Project URL</span><input id="c-url" type="url" placeholder="https://xxxx.supabase.co" /></label>
+          <label class="field"><span>Supabase Anon Key</span><input id="c-key" type="text" placeholder="eyJhbGciOi..." /></label>
+          <div class="row-wrap" style="margin-top:10px">
+            <button type="button" id="c-save" class="btn small primary">Lưu kết nối</button>
+            <button type="button" id="c-sql" class="btn small">📋 Copy SQL</button>
+            <button type="button" id="c-clear" class="btn small ghost">Tắt Cloud</button>
+          </div>
+        </details>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tài khoản -->
+  <div id="account-modal" class="modal-backdrop hidden">
+    <div class="auth-card">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="auth-body">
+        <div class="sheet-head">
+          <h3>Tài khoản của bạn</h3>
+          <button type="button" id="acc-close" class="icon-close" aria-label="Đóng"><i data-lucide="x"></i></button>
+        </div>
+        <div class="account-info">
+          <div id="acc-avatar" class="avatar">M</div>
+          <div style="flex:1;min-width:0">
+            <b id="acc-name" style="font-size:15px;display:block">—</b>
+            <span id="acc-mode" class="muted small">—</span>
+          </div>
+        </div>
+
+        <div class="soft-box">
+          <b>📲 Gửi lịch trình sang máy khác</b>
+          <div class="muted small">Sao chép mã rồi gửi qua Zalo/Messenger, sang máy kia dán vào là xong.</div>
+          <div class="row-wrap" style="margin-top:10px">
+            <button type="button" id="btn-export-code" class="btn small primary">📤 Sao chép mã</button>
+            <button type="button" id="btn-toggle-import" class="btn small">📥 Nhập mã</button>
+          </div>
+          <div id="import-box" class="hidden" style="margin-top:8px">
+            <textarea id="import-text" class="sync-area" placeholder="Dán mã DL1:... vào đây"></textarea>
+            <button type="button" id="btn-do-import" class="btn small primary" style="margin-top:6px">Áp dụng mã</button>
+          </div>
+        </div>
+
+        <div class="row-2" style="margin-top:14px">
+          <button type="button" id="acc-switch" class="btn">🔄 Đổi tài khoản</button>
+          <button type="button" id="acc-logout" class="btn danger-soft">Đăng xuất</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Thiết lập chuyến đi -->
+  <div id="welcome" class="modal-backdrop hidden">
+    <div class="welcome-card">
+      <div class="welcome-hero" style="background-image:url('images/hero.jpg')">
+        <button type="button" id="w-close" class="icon-close on-img hidden" aria-label="Đóng"><i data-lucide="x"></i></button>
+        <div class="welcome-hero-text">
+          <span class="pill">🌸 Mùa cỏ hồng · Tháng 12</span>
+          <h1 id="w-greeting">Đà Lạt Đi Đâu?</h1>
+          <p>Mỗi ngày một hướng – săn mây, ăn món hot, cafe chill, sống ảo mà không phải chạy lòng vòng.</p>
+        </div>
+      </div>
+      <div class="welcome-body">
+        <div class="form-grid">
+          <label class="form-label">Đi mấy ngày?
+            <div class="stepper">
+              <button type="button" data-step="-1" aria-label="Bớt 1 ngày">−</button>
+              <input id="w-days" type="number" min="1" max="7" value="3" inputmode="numeric" />
+              <button type="button" data-step="1" aria-label="Thêm 1 ngày">+</button>
+            </div>
+          </label>
+          <label class="form-label">Ngày bắt đầu
+            <input id="w-date" type="date" class="input" />
+          </label>
+        </div>
+        <div class="form-label" style="margin-top:14px">Phong cách chuyến đi <span class="muted small">(trend giới trẻ 2026)</span></div>
+        <div id="w-vibes" class="vibe-grid"></div>
+        <div class="form-label" style="margin-top:16px">Bạn mê gì nhất? <span class="muted small">(chọn nhiều)</span></div>
+        <div id="w-cats" class="chips"></div>
+        <div class="switch-list">
+          <label class="switch-row"><span>☁️ Dậy sớm săn mây mỗi sáng<small>Khi có điểm săn mây hợp hướng</small></span><input id="w-sunrise" type="checkbox" checked /><i></i></label>
+          <label class="switch-row"><span>🍜 Tự gợi ý quán ăn / cafe tiện đường<small>Lấp chỗ trống bữa sáng, trưa, tối</small></span><input id="w-autofill" type="checkbox" checked /><i></i></label>
+        </div>
+        <div class="welcome-actions">
+          <button id="w-go" class="btn primary big block">✨ Tạo lịch trình tự động</button>
+          <button id="w-skip" class="btn ghost block">Tự chọn địa điểm</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Action sheet dùng chung -->
+  <div id="sheet" class="modal-backdrop hidden">
+    <div class="action-sheet" role="dialog" aria-modal="true">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="as-head">
+        <div id="as-title" class="as-title"></div>
+        <div id="as-sub" class="as-sub hidden"></div>
+      </div>
+      <div id="as-body" class="as-body"></div>
+      <button type="button" id="as-cancel" class="as-cancel">Huỷ</button>
+    </div>
+  </div>
+
+  <header class="topbar">
+    <div class="brand">
+      <img src="images/logo.png" alt="Đà Lạt Đi Đâu" class="logo" />
+      <span class="brand-txt"><b>Đà Lạt Đi Đâu</b><small id="sync-status" class="sync-pill">Đã lưu</small></span>
+    </div>
+    <div class="top-actions">
+      <button id="btn-setup" class="btn small chip-btn" title="Thiết lập chuyến đi"><i data-lucide="sliders-horizontal" class="lucide-ic"></i> <span>Chuyến đi</span></button>
+      <button id="btn-account" class="user-pill" title="Tài khoản">
+        <span id="top-avatar" class="avatar">K</span>
+        <span id="top-user" class="hide-sm">Khách</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <aside class="panel">
+      <nav class="tabs" aria-label="Điều hướng chính">
+        <button class="tab active" data-tab="plan"><span class="tab-ic"><i data-lucide="calendar-days"></i></span><span class="tab-lbl">Lịch trình</span></button>
+        <button class="tab" data-tab="explore"><span class="tab-ic"><i data-lucide="compass"></i></span><span class="tab-lbl">Khám phá</span></button>
+        <button class="tab show-mobile" data-tab="map"><span class="tab-ic"><i data-lucide="map"></i></span><span class="tab-lbl">Bản đồ</span></button>
+      </nav>
+
+      <!-- TAB LỊCH TRÌNH -->
+      <section id="tab-plan" class="tab-body active">
+        <div class="trip-card">
+          <button type="button" id="btn-start-change" class="trip-start">
+            <span class="ts-ic"><i data-lucide="hotel"></i></span>
+            <span class="ts-txt"><small>Xuất phát mỗi ngày từ</small><b id="start-name">—</b></span>
+            <span class="ts-edit">Đổi</span>
+          </button>
+          <div class="trip-row">
+            <div class="days-inline" aria-label="Số ngày">
+              <button type="button" id="days-minus" class="mini" aria-label="Bớt 1 ngày">−</button>
+              <span><b id="days-val">3</b> ngày</span>
+              <button type="button" id="days-plus" class="mini" aria-label="Thêm 1 ngày">+</button>
+            </div>
+            <button id="btn-autoplan" class="btn primary grow"><i data-lucide="sparkles"></i> Tự xếp lịch</button>
+          </div>
+          <div id="plan-vibes" class="vibe-strip" aria-label="Chọn phong cách lịch trình"></div>
+        </div>
+
+        <details class="presets-box">
+          <summary><span><i data-lucide="route" class="lucide-ic"></i> <b>Cung đường mẫu</b> <span class="muted small">– nạp nhanh 1 ngày</span></span></summary>
+          <div id="route-presets" class="presets-list"></div>
+        </details>
+
+        <div id="day-tabs" class="day-tabs"></div>
+        <div id="day-view"></div>
+      </section>
+
+      <!-- TAB KHÁM PHÁ -->
+      <section id="tab-explore" class="tab-body">
+        <div class="section-head"><h3>Đang hot trên MXH</h3><span class="muted small">vuốt ngang →</span></div>
+        <div id="trend-cards" class="trend-carousel"></div>
+
+        <div class="filters">
+          <div class="search-wrap">
+            <span aria-hidden="true"><i data-lucide="search" class="lucide-ic"></i></span>
+            <input id="f-search" type="search" placeholder="Tìm quán, góc chụp, món ăn…" enterkeyhint="search" />
+          </div>
+          <div id="f-cats" class="chips scroll-x"></div>
+          <div class="filter-row scroll-x">
+            <label class="tchip"><input id="f-hot" type="checkbox" /><span>Hot MXH</span></label>
+            <label class="tchip"><input id="f-wish" type="checkbox" /><span>Đã thích</span></label>
+            <label class="tchip"><input id="f-open-on" type="checkbox" /><span>Mở lúc</span></label>
+            <input id="f-open" type="time" value="08:00" aria-label="Giờ mở cửa" />
+            <select id="f-sort" aria-label="Sắp xếp">
+              <option value="hot">Hot nhất</option>
+              <option value="start">Gần chỗ ở</option>
+              <option value="me">Gần tôi</option>
+              <option value="name">Tên A–Z</option>
+            </select>
+          </div>
+          <div class="explore-subrow">
+            <div id="f-count" class="muted small f-count"></div>
+            <button type="button" id="btn-explore-add-custom" class="btn small"><i data-lucide="plus"></i> Thêm điểm ngoài app</button>
+          </div>
+        </div>
+        <div id="place-list" class="place-list"></div>
+      </section>
+    </aside>
+
+    <section class="map-wrap">
+      <div id="map"></div>
+      <button id="btn-locate" type="button" class="map-fab" title="Vị trí của tôi" aria-label="Vị trí của tôi"><i data-lucide="locate-fixed"></i></button>
+      <div class="map-legend" id="legend"></div>
+      <div id="map-card" class="map-card hidden"></div>
+      <div id="map-hint" class="map-hint hidden"><span id="map-hint-txt">Chạm bản đồ để chọn chỗ ở</span> <button id="hint-cancel" class="link">Huỷ</button></div>
+    </section>
+  </main>
+
+  <!-- Đổi quán / địa điểm ngay trong lịch trình (không trùng các ngày khác) -->
+  <div id="replace-modal" class="modal-backdrop hidden">
+    <div class="replace-card" role="dialog" aria-modal="true" aria-labelledby="rep-title">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="rep-head">
+        <div style="min-width:0">
+          <h3 id="rep-title"><i data-lucide="refresh-cw" class="lucide-ic"></i> Đổi địa điểm khác</h3>
+          <div id="rep-sub" class="muted small"></div>
+        </div>
+        <button type="button" id="rep-close" class="icon-close" aria-label="Đóng"><i data-lucide="x"></i></button>
+      </div>
+      <div class="rep-controls">
+        <div class="search-wrap">
+          <i data-lucide="search" class="lucide-ic" aria-hidden="true"></i>
+          <input id="rep-search" type="search" placeholder="Tìm quán ăn, cafe, check-in thay thế…" />
+        </div>
+        <div class="rep-modes">
+          <button type="button" id="rep-mode-same" class="chip on"><i data-lucide="sparkles" class="lucide-ic"></i> Cùng loại</button>
+          <button type="button" id="rep-mode-all" class="chip"><i data-lucide="map" class="lucide-ic"></i> Tất cả chưa đi</button>
+          <button type="button" id="rep-random" class="btn small"><i data-lucide="shuffle" class="lucide-ic"></i> Đổi nhanh</button>
+        </div>
+      </div>
+      <div id="rep-list" class="rep-list"></div>
+      <div class="rep-foot">
+        <button type="button" id="rep-create-new" class="btn primary block"><i data-lucide="plus-circle" class="lucide-ic"></i> Không có trong app? Tự thêm địa điểm mới để thay</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Thêm địa điểm mới không có sẵn trong app -->
+  <div id="custom-place-modal" class="modal-backdrop hidden">
+    <div class="cp-card" role="dialog" aria-modal="true" aria-labelledby="cp-title">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="rep-head">
+        <div style="min-width:0">
+          <h3 id="cp-title"><i data-lucide="map-pin-plus" class="lucide-ic"></i> Thêm địa điểm mới ngoài app</h3>
+          <div id="cp-sub" class="muted small">Lưu riêng trong tài khoản &amp; gắn ghim ngay trên bản đồ</div>
+        </div>
+        <button type="button" id="cp-close" class="icon-close" aria-label="Đóng"><i data-lucide="x"></i></button>
+      </div>
+      <form id="custom-place-form" class="cp-body">
+        <label class="field"><span>Tên quán / địa điểm *</span><input id="cp-name" type="text" placeholder="vd: Tường hoa giấy dốc An Bình" required /></label>
+        <div class="form-grid" style="margin-top:10px">
+          <label class="form-label">Loại<select id="cp-cat" class="input"></select></label>
+          <label class="form-label">Buổi / khung giờ<select id="cp-slot" class="input"></select></label>
+        </div>
+        <label id="cp-day-wrap" class="field"><span>Thêm vào ngày</span><select id="cp-day" class="input"></select></label>
+        <label class="field"><span>Địa chỉ tại Đà Lạt *</span><input id="cp-addr" type="text" placeholder="vd: 15 Cô Giang, P.9" required /></label>
+        <div class="cp-coord-row">
+          <button type="button" id="cp-geocode" class="btn small"><i data-lucide="search" class="lucide-ic"></i> Tự tìm toạ độ</button>
+          <button type="button" id="cp-pick-map" class="btn small"><i data-lucide="map-pin" class="lucide-ic"></i> Chấm trên bản đồ</button>
+        </div>
+        <div id="cp-coord-status" class="muted small" style="margin-top:6px">Mặc định gắn gần trung tâm nếu chưa tìm toạ độ.</div>
+        <div class="form-grid" style="margin-top:10px">
+          <label class="form-label">Giờ mở cửa<input id="cp-open" class="input" type="text" value="07:00-22:00" placeholder="07:00-22:00" /></label>
+          <label class="form-label">Giá tham khảo<input id="cp-price" class="input" type="text" placeholder="vd: 50–100k" /></label>
+        </div>
+        <label class="field"><span>Ghi chú / món ngon / góc chụp</span><input id="cp-desc" type="text" placeholder="vd: Đi trước 8h nắng xiên cực vắng" /></label>
+        <label class="field"><span>Link TikTok / FB / Google Maps (tuỳ chọn)</span><input id="cp-link" type="url" placeholder="https://..." /></label>
+        <details class="cp-adv">
+          <summary>Chỉnh toạ độ Lat / Lng thủ công</summary>
+          <div class="form-grid" style="margin-top:8px">
+            <label class="form-label">Vĩ độ (Lat)<input id="cp-lat" class="input" type="number" step="any" value="11.9425" /></label>
+            <label class="form-label">Kinh độ (Lng)<input id="cp-lng" class="input" type="number" step="any" value="108.4400" /></label>
+          </div>
+        </details>
+        <button id="cp-submit" type="submit" class="btn primary big block" style="margin-top:14px"><i data-lucide="check" class="lucide-ic"></i> Lưu &amp; thêm vào lịch</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Xem ảnh -->
+  <div id="gallery-modal" class="modal-backdrop hidden">
+    <div class="gallery-card">
+      <div class="gal-head">
+        <div style="min-width:0">
+          <h3 id="gal-title">—</h3>
+          <div id="gal-addr" class="muted small"></div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;flex-shrink:0">
+          <span id="gal-count" class="gal-count">1/1</span>
+          <button type="button" id="gal-close" class="icon-close" aria-label="Đóng"><i data-lucide="x"></i></button>
+        </div>
+      </div>
+      <div class="gal-stage">
+        <button type="button" id="gal-prev" class="gal-arrow" title="Ảnh trước">‹</button>
+        <img id="gal-img" alt="Ảnh địa điểm Đà Lạt" />
+        <button type="button" id="gal-next" class="gal-arrow" title="Ảnh sau">›</button>
+      </div>
+      <div id="gal-thumbs" class="gal-thumbs"></div>
+    </div>
+  </div>
+
+  <button id="btn-top" type="button" class="fab-top" aria-label="Lên đầu trang"><i data-lucide="arrow-up"></i></button>
+  <div id="toast" class="toast"></div>
+
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script crossorigin src="https://unpkg.com/react@18.3.1/umd/react.production.min.js"></script>
-  <script crossorigin src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
   <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
-  <script src="https://unpkg.com/@babel/standalone@7.26.4/babel.min.js"></script>
-
-  <script type="text/babel" data-presets="react" src="TravelPlannerApp.jsx?v=20261204c"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js?v=20261204d"></script>
+  <script src="data.js?v=20261204q"></script>
+  <script src="images/places/manifest.js?v=20261204d"></script>
+  <script src="auth.js?v=20261204d"></script>
+  <script src="app.js?v=20261204q"></script>
 </body>
 </html>
