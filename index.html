@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Dancing+Script:wght@700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <link rel="stylesheet" href="style.css?v=20261204i" />
+  <link rel="stylesheet" href="style.css?v=20261204m" />
 </head>
 <body>
   <!-- Đăng nhập / Đăng ký -->
@@ -234,32 +234,12 @@
               <option value="name">🔤 Tên A–Z</option>
             </select>
           </div>
-          <div id="f-count" class="muted small f-count"></div>
+          <div class="explore-subrow">
+            <div id="f-count" class="muted small f-count"></div>
+            <button type="button" id="btn-explore-add-custom" class="btn small">➕ Thêm điểm ngoài app</button>
+          </div>
         </div>
         <div id="place-list" class="place-list"></div>
-
-        <details id="custom-place-box" class="presets-box" style="margin-top:16px">
-          <summary><span>➕ <b>Thêm địa điểm bạn thấy trên TikTok / FB</b></span></summary>
-          <form id="custom-place-form" style="margin-top:8px">
-            <label class="field"><span>Tên quán / địa điểm *</span><input id="cp-name" type="text" placeholder="vd: Tường hoa giấy dốc An Bình" required /></label>
-            <div class="form-grid" style="margin-top:10px">
-              <label class="form-label">Loại<select id="cp-cat" class="input"></select></label>
-              <label class="form-label">Khung giờ hợp nhất<select id="cp-slot" class="input"></select></label>
-            </div>
-            <label class="field">
-              <span>Địa chỉ tại Đà Lạt *</span>
-              <input id="cp-addr" type="text" placeholder="vd: 15 Cô Giang, P.9" required />
-            </label>
-            <button type="button" id="cp-geocode" class="btn small" style="margin-top:8px">📍 Tự lấy toạ độ từ địa chỉ</button>
-            <div class="form-grid" style="margin-top:10px">
-              <label class="form-label">Vĩ độ (Lat)<input id="cp-lat" class="input" type="number" step="any" value="11.9425" /></label>
-              <label class="form-label">Kinh độ (Lng)<input id="cp-lng" class="input" type="number" step="any" value="108.4400" /></label>
-            </div>
-            <label class="field"><span>Link bài TikTok / Facebook (tuỳ chọn)</span><input id="cp-link" type="url" placeholder="https://..." /></label>
-            <label class="field"><span>Ghi chú / món ngon / góc chụp</span><input id="cp-desc" type="text" placeholder="vd: Đi trước 8h nắng xiên cực vắng" /></label>
-            <button type="submit" class="btn primary block" style="margin-top:12px">💾 Lưu &amp; thêm vào lịch</button>
-          </form>
-        </details>
       </section>
     </aside>
 
@@ -268,9 +248,80 @@
       <button id="btn-locate" type="button" class="map-fab" title="Vị trí của tôi" aria-label="Vị trí của tôi">◎</button>
       <div class="map-legend" id="legend"></div>
       <div id="map-card" class="map-card hidden"></div>
-      <div id="map-hint" class="map-hint hidden">👆 Chạm bản đồ để chọn chỗ ở <button id="hint-cancel" class="link">Huỷ</button></div>
+      <div id="map-hint" class="map-hint hidden"><span id="map-hint-txt">👆 Chạm bản đồ để chọn chỗ ở</span> <button id="hint-cancel" class="link">Huỷ</button></div>
     </section>
   </main>
+
+  <!-- Đổi quán / địa điểm ngay trong lịch trình (không trùng các ngày khác) -->
+  <div id="replace-modal" class="modal-backdrop hidden">
+    <div class="replace-card" role="dialog" aria-modal="true" aria-labelledby="rep-title">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="rep-head">
+        <div style="min-width:0">
+          <h3 id="rep-title">🔄 Đổi địa điểm khác</h3>
+          <div id="rep-sub" class="muted small"></div>
+        </div>
+        <button type="button" id="rep-close" class="icon-close" aria-label="Đóng">✕</button>
+      </div>
+      <div class="rep-controls">
+        <div class="search-wrap">
+          <span aria-hidden="true">🔎</span>
+          <input id="rep-search" type="search" placeholder="Tìm quán ăn, cafe, check-in thay thế…" />
+        </div>
+        <div class="rep-modes">
+          <button type="button" id="rep-mode-same" class="chip on">✨ Cùng loại</button>
+          <button type="button" id="rep-mode-all" class="chip">🗺️ Tất cả chưa đi</button>
+          <button type="button" id="rep-random" class="btn small">🎲 Đổi nhanh</button>
+        </div>
+      </div>
+      <div id="rep-list" class="rep-list"></div>
+      <div class="rep-foot">
+        <button type="button" id="rep-create-new" class="btn primary block">➕ Không có trong app? Tự thêm địa điểm mới để thay</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Thêm địa điểm mới không có sẵn trong app -->
+  <div id="custom-place-modal" class="modal-backdrop hidden">
+    <div class="cp-card" role="dialog" aria-modal="true" aria-labelledby="cp-title">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="rep-head">
+        <div style="min-width:0">
+          <h3 id="cp-title">➕ Thêm địa điểm mới ngoài app</h3>
+          <div id="cp-sub" class="muted small">Lưu riêng trong tài khoản &amp; gắn ghim ngay trên bản đồ</div>
+        </div>
+        <button type="button" id="cp-close" class="icon-close" aria-label="Đóng">✕</button>
+      </div>
+      <form id="custom-place-form" class="cp-body">
+        <label class="field"><span>Tên quán / địa điểm *</span><input id="cp-name" type="text" placeholder="vd: Tường hoa giấy dốc An Bình" required /></label>
+        <div class="form-grid" style="margin-top:10px">
+          <label class="form-label">Loại<select id="cp-cat" class="input"></select></label>
+          <label class="form-label">Buổi / khung giờ<select id="cp-slot" class="input"></select></label>
+        </div>
+        <label id="cp-day-wrap" class="field"><span>Thêm vào ngày</span><select id="cp-day" class="input"></select></label>
+        <label class="field"><span>Địa chỉ tại Đà Lạt *</span><input id="cp-addr" type="text" placeholder="vd: 15 Cô Giang, P.9" required /></label>
+        <div class="cp-coord-row">
+          <button type="button" id="cp-geocode" class="btn small">📍 Tự tìm toạ độ</button>
+          <button type="button" id="cp-pick-map" class="btn small">🗺️ Chấm trên bản đồ</button>
+        </div>
+        <div id="cp-coord-status" class="muted small" style="margin-top:6px">Mặc định gắn gần trung tâm nếu chưa tìm toạ độ.</div>
+        <div class="form-grid" style="margin-top:10px">
+          <label class="form-label">Giờ mở cửa<input id="cp-open" class="input" type="text" value="07:00-22:00" placeholder="07:00-22:00" /></label>
+          <label class="form-label">Giá tham khảo<input id="cp-price" class="input" type="text" placeholder="vd: 50–100k" /></label>
+        </div>
+        <label class="field"><span>Ghi chú / món ngon / góc chụp</span><input id="cp-desc" type="text" placeholder="vd: Đi trước 8h nắng xiên cực vắng" /></label>
+        <label class="field"><span>Link TikTok / FB / Google Maps (tuỳ chọn)</span><input id="cp-link" type="url" placeholder="https://..." /></label>
+        <details class="cp-adv">
+          <summary>Chỉnh toạ độ Lat / Lng thủ công</summary>
+          <div class="form-grid" style="margin-top:8px">
+            <label class="form-label">Vĩ độ (Lat)<input id="cp-lat" class="input" type="number" step="any" value="11.9425" /></label>
+            <label class="form-label">Kinh độ (Lng)<input id="cp-lng" class="input" type="number" step="any" value="108.4400" /></label>
+          </div>
+        </details>
+        <button id="cp-submit" type="submit" class="btn primary big block" style="margin-top:14px">💾 Lưu &amp; thêm vào lịch</button>
+      </form>
+    </div>
+  </div>
 
   <!-- Xem ảnh -->
   <div id="gallery-modal" class="modal-backdrop hidden">
@@ -303,6 +354,6 @@
   <script src="data.js?v=20261204d"></script>
   <script src="images/places/manifest.js?v=20261204d"></script>
   <script src="auth.js?v=20261204d"></script>
-  <script src="app.js?v=20261204i"></script>
+  <script src="app.js?v=20261204l"></script>
 </body>
 </html>

@@ -410,6 +410,8 @@
 
   // ───────── Auto plan ─────────
   const angDiff = (a, b) => { const d = Math.abs(a - b) % 360; return d > 180 ? 360 - d : d; };
+  const isFlowerWall = p => !!p && (p.id.startsWith("tuong-hoa-") || /tường hoa/i.test(p.name));
+  const maxFlowerForTrip = (n, vibe) => (n <= 1 || vibe === "chill" || vibe === "food") ? 1 : 2;
   function defaultWish(n) {
     const vibe = state.vibe || "balanced";
     const cats = state.cats.length ? state.cats : Object.keys(CATEGORIES);
@@ -417,7 +419,8 @@
     const rank = p => {
       let s = (p.pick ? 2 : 0) + (p.hot ? 1 : 0);
       if (vibe === "photo") {
-        if (p.cat === "tuonghoa" || p.cat === "checkin") s += 1.6;
+        if (p.cat === "checkin" || (p.cat === "tuonghoa" && !isFlowerWall(p))) s += 1.6;
+        else if (isFlowerWall(p)) s += 1.2;
         if (p.season && /Ghiền|sốt|hồng|hoa/i.test(p.season)) s += 0.6;
       } else if (vibe === "chill") {
         if (p.cat === "thiennhien" || p.id === "suoi-tia" || p.id === "nha-tho-don-bosco" || p.id === "the-florest") s += 1.4;
@@ -444,17 +447,27 @@
       : vibe === "food" ? Math.max(2, n)
       : vibe === "photo" ? Math.max(4, n * 2)
       : Math.max(3, Math.round(n * 1.6));
+    const maxFlower = maxFlowerForTrip(n, vibe);
+    let flowerCount = 0;
     const restPool = sights.filter(p => effSlot(p) !== "sunrise" && effSlot(p) !== "night" && !NIGHT_WALK_IDS.has(p.id));
     const rest = [];
     for (const p of restPool) {
       if (rest.length >= targetSights) break;
+      if (isFlowerWall(p) && flowerCount >= maxFlower) continue;
       if (rest.length < n) {
         const b = bearing(state.start, p);
-        if (rest.every(r => angDiff(b, bearing(state.start, r)) >= 35)) { rest.push(p); continue; }
+        if (!rest.every(r => angDiff(b, bearing(state.start, r)) >= 35)) continue;
       }
-      if (!rest.includes(p)) rest.push(p);
+      rest.push(p);
+      if (isFlowerWall(p)) flowerCount++;
     }
-    for (const p of restPool) { if (rest.length >= targetSights) break; if (!rest.includes(p)) rest.push(p); }
+    for (const p of restPool) {
+      if (rest.length >= targetSights) break;
+      if (rest.includes(p)) continue;
+      if (isFlowerWall(p) && flowerCount >= maxFlower) continue;
+      rest.push(p);
+      if (isFlowerWall(p)) flowerCount++;
+    }
     return [...sun, ...rest].map(p => p.id);
   }
 
@@ -494,11 +507,25 @@
         if (target) { d.splice(d.indexOf(id), 1); days[target.j].push(id); }
       });
     });
-    // điểm trung tâm: chia đều cho ngày gần + ít điểm nhất
+    // điểm trung tâm: chia đều cho ngày gần + ít điểm nhất (tránh dồn 2 bức tường hoa vào 1 ngày; các con đường/dốc vẫn đi cùng được)
     inner.sort((a, b) => b.d - a.d).forEach(x => {
+      const isFlw = isFlowerWall(P[x.id]);
       let best = 0, bs = Infinity;
-      days.forEach((d, i) => { const s = centroidDist(d, P[x.id]) + d.length * 2.2; if (s < bs) { bs = s; best = i; } });
+      days.forEach((d, i) => {
+        const flwPen = isFlw && d.some(id => isFlowerWall(P[id])) ? 100 : 0;
+        const s = centroidDist(d, P[x.id]) + d.length * 2.2 + flwPen;
+        if (s < bs) { bs = s; best = i; }
+      });
       days[best].push(x.id);
+    });
+    // mỗi ngày tối đa 1 bức tường hoa (dời tường hoa thừa sang ngày chưa có)
+    days.forEach((d, i) => {
+      const flws = d.filter(id => isFlowerWall(P[id]));
+      flws.slice(1).forEach(id => {
+        const target = days.map((dd, j) => ({ j, has: dd.some(x => isFlowerWall(P[x])), dist: centroidDist(dd, P[id]) + dd.length * 2 }))
+          .filter(x => !x.has && x.j !== i).sort((a, b) => a.dist - b.dist)[0];
+        if (target) { d.splice(d.indexOf(id), 1); days[target.j].push(id); }
+      });
     });
     return days;
   }
@@ -522,16 +549,22 @@
     const eatIds = wish.filter(id => isEat(P[id]));
     const groups = clusterByDirection(sightIds, n);
     const used = new Set(wish);
+    const maxFlower = maxFlowerForTrip(n, vibe);
+    let flowerCount = groups.flat().filter(id => isFlowerWall(P[id])).length;
     const minSight = vibe === "chill" || vibe === "food" ? 1 : 2;
     if (state.autofill) {
       const cats = state.cats.filter(c => SIGHT_CATS.includes(c));
       groups.forEach(g => {
+        const hasFlw = g.some(id => isFlowerWall(P[id]));
         const pool = PLACES.filter(p => isSight(p) && !used.has(p.id) && p.hot && effSlot(p) !== "sunrise" && effSlot(p) !== "night" &&
-          !NIGHT_WALK_IDS.has(p.id) && (cats.length ? cats.includes(p.cat) : true));
+          !NIGHT_WALK_IDS.has(p.id) && (!isFlowerWall(p) || (!hasFlw && flowerCount < maxFlower)) && (cats.length ? cats.includes(p.cat) : true));
         while (g.length < minSight && pool.length) {
           const c = centroid(g);
           pool.sort((a, b) => km(c, a) - km(c, b));
-          const p = pool.shift(); g.push(p.id); used.add(p.id);
+          const idx = pool.findIndex(p => !isFlowerWall(p) || (!g.some(id => isFlowerWall(P[id])) && flowerCount < maxFlower));
+          if (idx < 0) break;
+          const p = pool.splice(idx, 1)[0]; g.push(p.id); used.add(p.id);
+          if (isFlowerWall(p)) flowerCount++;
         }
       });
     }
@@ -547,7 +580,8 @@
       plan[best].push({ id, auto: false, manual: manualSet.has(id) });
     });
     plan = plan.map(day => orderDay(day));
-    if (state.autofill) plan = plan.map((day, idx) => orderDay(autofillDay(day, used, idx)));
+    const tripCtx = { maxFlower, flowerCount };
+    if (state.autofill) plan = plan.map((day, idx) => orderDay(autofillDay(day, used, idx, tripCtx)));
     state.plan = plan;
     state.active = 0;
     save();
@@ -565,7 +599,7 @@
     });
     return best;
   }
-  function autofillDay(day, used, dayIdx = 0) {
+  function autofillDay(day, used, dayIdx = 0, tripCtx = { maxFlower: 2, flowerCount: 0 }) {
     let seq = [...day];
     const S = state.start;
     const vibe = state.vibe || "balanced";
@@ -575,6 +609,7 @@
     const hasSun = seq.some(e => effPhase(e) === "sunrise");
     const sunPt = hasSun ? P[seq.find(e => effPhase(e) === "sunrise").id] : S;
     const sightCats = state.cats.filter(c => SIGHT_CATS.includes(c));
+    const canAddFlower = () => !seq.some(e => isFlowerWall(P[e.id])) && tripCtx.flowerCount < tripCtx.maxFlower;
 
     // A) Buổi sáng: ăn sáng (hoặc cafe sáng chill) + điểm check-in sáng dọc tuyến
     const hasMorningFoodOrCafe = seq.some(e => {
@@ -598,10 +633,11 @@
     }
     const morningSightCount = seq.filter(e => isSight(P[e.id]) && effPhase(e) === "morning").length;
     if (morningSightCount === 0 && !hasSun) {
+      const allowFlw = canAddFlower();
       const mCands = PLACES.filter(p => !used.has(p.id) && isSight(p) && effSlot(p) !== "sunrise" && effSlot(p) !== "night" &&
-        !NIGHT_WALK_IDS.has(p.id) && (sightCats.length ? sightCats.includes(p.cat) : true));
+        !NIGHT_WALK_IDS.has(p.id) && (!isFlowerWall(p) || allowFlw) && (sightCats.length ? sightCats.includes(p.cat) : true));
       const pick = pickBest(mCands, corridorPt, p => (vibe === "photo" && p.cat === "tuonghoa" ? -1.5 : 0));
-      if (pick) { seq.push({ id: pick.id, auto: true, phase: "morning" }); used.add(pick.id); }
+      if (pick) { seq.push({ id: pick.id, auto: true, phase: "morning" }); used.add(pick.id); if (isFlowerWall(pick)) tripCtx.flowerCount++; }
     }
 
     // B) Buổi trưa: 1 quán ăn trưa đúng điệu dọc tuyến (gà nướng cơm lam, cơm nhà Linh, nem nướng, bánh bèo, cơm niêu...)
@@ -622,10 +658,11 @@
         const pick = pickBest(snCands, midPt);
         if (pick) { seq.push({ id: pick.id, auto: true, phase: "afternoon" }); used.add(pick.id); }
       } else {
+        const allowFlw = canAddFlower();
         const aCands = PLACES.filter(p => !used.has(p.id) && isSight(p) && effSlot(p) !== "sunrise" && effSlot(p) !== "night" &&
-          !NIGHT_WALK_IDS.has(p.id) && openRange(p)[1] >= toMin("16:30") && (sightCats.length ? sightCats.includes(p.cat) : true));
+          !NIGHT_WALK_IDS.has(p.id) && openRange(p)[1] >= toMin("16:30") && (!isFlowerWall(p) || allowFlw) && (sightCats.length ? sightCats.includes(p.cat) : true));
         const pick = pickBest(aCands, midPt, p => (effSlot(p) === "afternoon" ? -1.8 : 0) + (vibe === "photo" && p.cat === "tuonghoa" ? -1.8 : 0));
-        if (pick) { seq.push({ id: pick.id, auto: true, phase: "afternoon" }); used.add(pick.id); }
+        if (pick) { seq.push({ id: pick.id, auto: true, phase: "afternoon" }); used.add(pick.id); if (isFlowerWall(pick)) tripCtx.flowerCount++; }
       }
     }
     const hasAftCafe = seq.some(e => P[e.id].cat === "cafe" && ["afternoon", "sunset"].includes(effPhase(e)));
@@ -831,6 +868,18 @@
     PLACES.forEach(p => { markers[p.id] = makeMarker(p); });
     map.on("click", ev => {
       if (!picking) { closeMapCard(); return; }
+      if (picking === "custom") {
+        $("#cp-lat").value = ev.latlng.lat.toFixed(5);
+        $("#cp-lng").value = ev.latlng.lng.toFixed(5);
+        const st = $("#cp-coord-status");
+        if (st) st.textContent = `✓ Đã chấm toạ độ mới (${ev.latlng.lat.toFixed(4)}, ${ev.latlng.lng.toFixed(4)})`;
+        picking = false;
+        $("#map-hint").classList.add("hidden");
+        if (innerWidth <= 900) setMobileMap(false);
+        $("#custom-place-modal").classList.remove("hidden");
+        toast("📍 Đã lấy toạ độ từ bản đồ!");
+        return;
+      }
       const name = prompt("Đặt tên cho chỗ ở của bạn:", "Homestay của tôi") || "Homestay của tôi";
       setStart({ lat: ev.latlng.lat, lng: ev.latlng.lng, name });
       stopPicking();
@@ -1045,12 +1094,22 @@
       { icon: "⛲", label: "Trung tâm – Hồ Xuân Hương", onClick: () => setStart({ ...DALAT_CENTER }) }
     ], "Hiện tại: " + state.start.name);
   }
-  function startPicking() {
+  function startPicking(mode = "start", hintTxt = "👆 Chạm bản đồ để chọn chỗ ở") {
     closeMapCard();
-    picking = true; $("#map-hint").classList.remove("hidden");
+    picking = mode;
+    if ($("#map-hint-txt")) $("#map-hint-txt").textContent = hintTxt;
+    $("#map-hint").classList.remove("hidden");
     if (innerWidth <= 900) setMobileMap(true);
   }
-  function stopPicking() { picking = false; $("#map-hint").classList.add("hidden"); }
+  function stopPicking() {
+    const wasCustom = picking === "custom";
+    picking = false;
+    $("#map-hint").classList.add("hidden");
+    if (wasCustom) {
+      if (innerWidth <= 900) setMobileMap(false);
+      $("#custom-place-modal").classList.remove("hidden");
+    }
+  }
 
   function setWishButtons(id) {
     const on = state.wish.includes(id);
@@ -1161,10 +1220,11 @@
         <div class="empty-ic">🌷</div>
         <b>Ngày ${i + 1} còn trống nè</b>
         <p>Chọn vài chỗ bạn thích, app sẽ tự xếp theo cung đường cho đỡ chạy vòng.</p>
-        <div class="row-2">
-          <button class="btn primary" id="btn-goexplore">✨ Chọn địa điểm</button>
-          <button class="btn" id="btn-auto2">🪄 Tự xếp lịch</button>
+        <div class="plan-add-row">
+          <button class="btn primary" id="btn-goexplore">✨ Chọn từ kho</button>
+          <button class="btn" id="btn-add-custom">➕ Thêm điểm mới</button>
         </div>
+        <div style="margin-top:8px"><button class="btn ghost block" id="btn-auto2">🪄 Tự xếp lịch</button></div>
       </div>`;
     } else {
       html += `<ol class="timeline">
@@ -1195,7 +1255,8 @@
           </div>
           <div class="ctrls">
             <button class="ctl ${s.e.done ? "on" : ""}" data-done="${k}">${s.e.done ? "↩ Chưa đến" : "✓ Đã đến"}</button>
-            <a class="ctl" target="_blank" rel="noopener" href="${gDir(p, prev)}">🧭 Chỉ đường</a>
+            <button class="ctl swap" data-replace="${k}" title="Đổi quán / địa điểm khác không trùng ngày khác">🔄 Đổi</button>
+            <a class="ctl" target="_blank" rel="noopener" href="${gDir(p, prev)}">🧭 Đường</a>
             <button class="ctl more" data-more="${k}" aria-label="Tuỳ chọn khác">•••</button>
           </div>
         </li>`;
@@ -1203,7 +1264,10 @@
       html += `<li class="leg"><span>🛵 ${tl.backKm.toFixed(1)} km · ~${tl.backMin} phút</span></li>
         <li class="stop start-stop"><div class="stop-main"><div class="num home">🏁</div><div class="body">
           <div class="time">~${fmt(tl.endAt)} · Về nghỉ</div><div class="title">${esc(state.start.name)}</div></div></div></li></ol>
-        <button class="btn add-more block" id="btn-goexplore">＋ Thêm địa điểm cho Ngày ${i + 1}</button>`;
+        <div class="plan-add-row">
+          <button class="btn add-more" id="btn-goexplore">＋ Chọn từ kho</button>
+          <button class="btn add-more" id="btn-add-custom">✨ Thêm điểm mới</button>
+        </div>`;
     }
     $("#day-view").innerHTML = html;
     bindDay();
@@ -1213,6 +1277,7 @@
     if (!e) return;
     const p = P[e.id];
     const items = [
+      { icon: "🔄", label: "Đổi quán / địa điểm khác", sub: "Cùng loại, không trùng các ngày khác", onClick: () => openReplaceModal(i, k) },
       { icon: "🗺️", label: "Xem trên bản đồ", onClick: () => focusPlace(p.id) },
       { icon: "🖼️", label: `Xem ảnh (${imgsOf(p).length})`, onClick: () => openGallery(p.id, 0) }
     ];
@@ -1231,9 +1296,11 @@
     $("#btn-clear") && ($("#btn-clear").onclick = () => confirmSheet(`Xoá toàn bộ Ngày ${i + 1}?`, `${state.plan[i].length} điểm trong ngày này sẽ bị xoá.`, "Xoá cả ngày", () => { state.plan[i] = []; save(); renderAll(true); toast("Đã xoá ngày " + (i + 1)); }));
     $("#btn-copy") && ($("#btn-copy").onclick = copyPlan);
     $$("#btn-goexplore").forEach(b => b.onclick = () => switchTab("explore"));
-    $("#btn-auto2") && ($("#btn-auto2").onclick = runAutoPlan);
+    $$("#btn-add-custom").forEach(b => b.onclick = () => openCustomPlaceModal({ dayIdx: i }));
+    $("#btn-auto2") && ($("#btn-auto2").onclick = () => runAutoPlan(true));
     $$("#day-view [data-focus]").forEach(el => el.onclick = () => focusPlace(el.dataset.focus));
     $$("#day-view [data-gal]").forEach(el => el.onclick = () => openGallery(el.dataset.gal, 0));
+    $$("#day-view [data-replace]").forEach(b => b.onclick = () => openReplaceModal(i, +b.dataset.replace));
     $$("#day-view [data-done]").forEach(b => b.onclick = () => {
       const k = +b.dataset.done, e = state.plan[i][k];
       e.done = !e.done; save(); renderDay(); renderDayTabs();
@@ -1557,7 +1624,107 @@
     if (cardPid) openMapCard(cardPid);
   }
 
-  // ───────── Custom Places (thêm toạ độ mới từ MXH lưu riêng theo user) ─────────
+  // ───────── Replace Stop (đổi quán / điểm ngay trong ngày, không trùng ngày khác) ─────────
+  let repState = { dayIdx: 0, stopIdx: 0, mode: "same" };
+  function matchSameRole(curP, curPhase, candP, dayHasOtherFlower) {
+    if (curPhase === "lunch" || isLunchPlace(curP)) return isLunchPlace(candP);
+    if (curPhase === "breakfast") return candP.cat === "an" && effSlot(candP) === "breakfast";
+    if (curPhase === "dinner" || curP.cat === "nuong") return isDinnerPlace(candP) || candP.cat === "nuong";
+    if (curP.cat === "cafe") return candP.cat === "cafe" && (curPhase === "sunrise" ? true : effSlot(candP) !== "sunrise");
+    if (curPhase === "night") return NIGHT_WALK_IDS.has(candP.id) || (candP.cat === "dem" && effSlot(candP) === "night") || candP.cat === "bar";
+    if (curPhase === "sunrise") return effSlot(candP) === "sunrise";
+    return isSight(candP) && effSlot(candP) !== "sunrise" && effSlot(candP) !== "night" && (!isFlowerWall(candP) || !dayHasOtherFlower);
+  }
+  function getReplaceCandidates() {
+    const day = state.plan[repState.dayIdx] || [];
+    const curE = day[repState.stopIdx];
+    if (!curE) return [];
+    const curP = P[curE.id], curPhase = effPhase(curE);
+    const usedAll = new Set(state.plan.flat().map(e => e.id));
+    const dayHasOtherFlower = day.some((e, idx) => idx !== repState.stopIdx && isFlowerWall(P[e.id]));
+    const q = ($("#rep-search")?.value || "").trim().toLowerCase();
+    const norm = s => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d");
+    const nq = norm(q);
+    const prevPt = repState.stopIdx > 0 ? P[day[repState.stopIdx - 1].id] : state.start;
+    const nextPt = repState.stopIdx < day.length - 1 ? P[day[repState.stopIdx + 1].id] : state.start;
+    const anchor = { lat: (prevPt.lat + nextPt.lat) / 2, lng: (prevPt.lng + nextPt.lng) / 2 };
+
+    let list = PLACES.filter(p => !usedAll.has(p.id));
+    if (repState.mode === "same") list = list.filter(p => matchSameRole(curP, curPhase, p, dayHasOtherFlower));
+    if (nq) list = list.filter(p => norm(p.name + " " + p.desc + " " + p.addr + " " + CATEGORIES[p.cat].label).includes(nq));
+    return list.map(p => {
+      const dist = km(anchor, p);
+      const bonus = (p.cat === curP.cat ? -1.8 : 0) + (p.pick ? -1.0 : 0) + (p.hot ? -0.6 : 0);
+      return { p, dist, score: dist + bonus };
+    }).sort((a, b) => a.score - b.score);
+  }
+  function renderReplaceList() {
+    const items = getReplaceCandidates().slice(0, 40);
+    const el = $("#rep-list");
+    if (!items.length) {
+      el.innerHTML = `<div class="empty" style="padding:20px 12px"><b>Không còn gợi ý phù hợp chưa đi</b><p style="margin:4px 0 0">Thử bấm "Tất cả chưa đi" hoặc tự thêm địa điểm mới bên dưới nha.</p></div>`;
+      return;
+    }
+    el.innerHTML = items.map(({ p, dist }) => {
+      const c = CATEGORIES[p.cat];
+      return `<button type="button" class="rep-item" data-rep-id="${p.id}">
+        <div class="rep-thumb" style="${imgStyle(p)}">${imgOf(p) ? "" : c.emoji}</div>
+        <div class="rep-info">
+          <b>${c.emoji} ${esc(p.name)}</b>
+          <div class="rep-meta">${esc(p.price)} · 🕒 ${p.open} · ${esc(p.addr)}</div>
+        </div>
+        <span class="rep-dist">~${dist.toFixed(1)} km</span>
+      </button>`;
+    }).join("");
+    $$("#rep-list [data-rep-id]").forEach(b => b.onclick = () => replaceStop(repState.dayIdx, repState.stopIdx, b.dataset.repId));
+  }
+  function openReplaceModal(dayIdx, stopIdx) {
+    const day = state.plan[dayIdx] || [];
+    const e = day[stopIdx];
+    if (!e) return;
+    const p = P[e.id], ph = effPhase(e);
+    repState = { dayIdx, stopIdx, mode: "same" };
+    $("#rep-title").textContent = `🔄 Đổi: ${shortName(p)}`;
+    $("#rep-sub").textContent = `Ngày ${dayIdx + 1} · ${(SLOTS[ph] || SLOTS[effSlot(p)]).label} · Chỉ hiện điểm chưa trùng lịch`;
+    $("#rep-search").value = "";
+    $("#rep-mode-same").classList.add("on");
+    $("#rep-mode-all").classList.remove("on");
+    renderReplaceList();
+    $("#replace-modal").classList.remove("hidden");
+  }
+  function closeReplaceModal() { $("#replace-modal").classList.add("hidden"); }
+  function replaceStop(dayIdx, stopIdx, newId) {
+    const curDay = dayOf(newId);
+    if (curDay >= 0 && !(curDay === dayIdx && state.plan[dayIdx][stopIdx]?.id === newId)) {
+      toast(`Địa điểm này đã có trong Ngày ${curDay + 1} rồi`);
+      return;
+    }
+    const old = state.plan[dayIdx][stopIdx];
+    const phase = old ? effPhase(old) : undefined;
+    state.plan[dayIdx][stopIdx] = { id: newId, auto: false, manual: true, phase };
+    if (!state.wish.includes(newId)) state.wish.push(newId);
+    save(); renderAll(false); closeReplaceModal();
+    toast(`🔄 Đã đổi sang “${shortName(P[newId])}”`);
+  }
+
+  // ───────── Custom Places (thêm toạ độ mới từ MXH / ngoài app lưu riêng theo user) ─────────
+  let cpTarget = { dayIdx: 0, replaceIdx: null };
+  const DEFAULT_STAY = { an: 45, cafe: 60, nuong: 80, dem: 55, bar: 75, tuonghoa: 35 };
+  function openCustomPlaceModal(opts = {}) {
+    const dayIdx = opts.dayIdx != null ? opts.dayIdx : state.active;
+    cpTarget = { dayIdx, replaceIdx: opts.replaceIdx != null ? opts.replaceIdx : null };
+    $("#cp-day").innerHTML = state.plan.map((_, i) => `<option value="${i}" ${i === dayIdx ? "selected" : ""}>Ngày ${i + 1}</option>`).join("");
+    if (opts.cat && CATEGORIES[opts.cat]) $("#cp-cat").value = opts.cat;
+    if (opts.slot && SLOTS[opts.slot]) $("#cp-slot").value = opts.slot;
+    const isRep = cpTarget.replaceIdx != null;
+    $("#cp-day-wrap").classList.toggle("hidden", isRep);
+    $("#cp-title").textContent = isRep ? "➕ Tạo điểm mới để thay" : "➕ Thêm địa điểm mới ngoài app";
+    $("#cp-sub").textContent = isRep ? `Lưu & thay vào vị trí #${cpTarget.replaceIdx + 1} · Ngày ${dayIdx + 1}` : "Lưu riêng trong tài khoản & gắn ghim ngay trên bản đồ";
+    $("#cp-submit").textContent = isRep ? "💾 Lưu & thay vào vị trí này" : "💾 Lưu & thêm vào lịch";
+    $("#cp-coord-status").textContent = "Mặc định gắn gần trung tâm nếu chưa tìm toạ độ.";
+    $("#custom-place-modal").classList.remove("hidden");
+  }
+  function closeCustomPlaceModal() { $("#custom-place-modal").classList.add("hidden"); }
   function initCustomPlaceForm() {
     $("#cp-cat").innerHTML = Object.entries(CATEGORIES).map(([k, c]) => `<option value="${k}">${c.emoji} ${c.label}</option>`).join("");
     $("#cp-slot").innerHTML = Object.entries(SLOTS).map(([k, s]) => `<option value="${k}" ${k === "morning" ? "selected" : ""}>${s.label} (${s.from}–${s.to})</option>`).join("");
@@ -1565,6 +1732,7 @@
       const addr = $("#cp-addr").value.trim();
       if (!addr) return toast("Nhập địa chỉ trước rồi bấm lấy toạ độ nha!");
       toast("📍 Đang tìm toạ độ tại Đà Lạt…");
+      $("#cp-coord-status").textContent = "Đang tìm toạ độ tại Đà Lạt…";
       try {
         const q = encodeURIComponent(addr + ", Đà Lạt, Lâm Đồng");
         let lat = null, lng = null;
@@ -1582,41 +1750,64 @@
         if (lat != null && lng != null) {
           $("#cp-lat").value = lat.toFixed(5);
           $("#cp-lng").value = lng.toFixed(5);
+          $("#cp-coord-status").textContent = `✓ Đã tìm thấy toạ độ (${lat.toFixed(4)}, ${lng.toFixed(4)})`;
           toast("✓ Đã tìm thấy toạ độ!");
-        } else toast("Chưa tìm ra số nhà chính xác – vẫn lưu được, nút Google Maps sẽ tìm theo tên + địa chỉ.");
-      } catch (e) { toast("Không kết nối được dịch vụ tìm toạ độ."); }
+        } else {
+          $("#cp-coord-status").textContent = "Chưa tìm ra số nhà chính xác – có thể bấm “Chấm trên bản đồ” hoặc lưu luôn.";
+          toast("Chưa tìm ra số nhà chính xác – bạn có thể chấm trên bản đồ hoặc lưu luôn.");
+        }
+      } catch (e) {
+        $("#cp-coord-status").textContent = "Không kết nối được dịch vụ tìm toạ độ.";
+        toast("Không kết nối được dịch vụ tìm toạ độ.");
+      }
+    };
+    $("#cp-pick-map").onclick = () => {
+      closeCustomPlaceModal();
+      startPicking("custom", "👆 Chạm bản đồ để lấy toạ độ địa điểm mới");
     };
     $("#custom-place-form").onsubmit = ev => {
       ev.preventDefault();
       const name = $("#cp-name").value.trim();
       const addr = $("#cp-addr").value.trim();
       if (!name || !addr) return;
+      const cat = $("#cp-cat").value;
+      const slot = $("#cp-slot").value;
+      const openRaw = ($("#cp-open")?.value || "").trim();
+      const open = /^\d{1,2}:\d{2}-\d{1,2}:\d{2}$/.test(openRaw) ? openRaw : "07:00-22:00";
+      const price = ($("#cp-price")?.value || "").trim() || "Tự túc";
       const p = {
         id: "user-" + Date.now().toString(36),
-        name,
-        cat: $("#cp-cat").value,
-        slot: $("#cp-slot").value,
+        name, cat, slot,
         lat: parseFloat($("#cp-lat").value) || DALAT_CENTER.lat,
         lng: parseFloat($("#cp-lng").value) || DALAT_CENTER.lng,
-        addr,
-        open: "07:00-22:00",
-        stay: 50,
-        price: "Tự túc",
-        hot: true,
-        season: "Toạ độ của tôi",
+        addr, open,
+        stay: DEFAULT_STAY[cat] || 55,
+        price, hot: true,
+        season: "Tự thêm",
         link: $("#cp-link").value.trim() || "",
-        desc: $("#cp-desc").value.trim() || "Địa điểm mới lưu từ mạng xã hội.",
+        desc: $("#cp-desc").value.trim() || "Địa điểm mới lưu ngoài app.",
         tip: "Bấm Google Maps để dẫn đường chính xác tới " + addr + "."
       };
       state.customPlaces = [...(state.customPlaces || []), p];
       syncCustomPlaces();
-      save();
+      if (cpTarget.replaceIdx != null) {
+        replaceStop(cpTarget.dayIdx, cpTarget.replaceIdx, p.id);
+      } else {
+        const d = +$("#cp-day").value || cpTarget.dayIdx || 0;
+        const entry = { id: p.id, auto: false, manual: true, phase: slot === "any" ? undefined : slot };
+        const b = bestInsert(state.plan[d], entry);
+        state.plan[d].splice(b.i, 0, entry);
+        if (!state.wish.includes(p.id)) state.wish.push(p.id);
+        state.active = d;
+        save(); renderAll(true);
+        toast(`✨ Đã thêm “${shortName(p)}” vào Ngày ${d + 1}`);
+      }
       $("#custom-place-form").reset();
+      $("#cp-open").value = "07:00-22:00";
       $("#cp-lat").value = "11.9425";
       $("#cp-lng").value = "108.4400";
-      $("#custom-place-box").open = false;
+      closeCustomPlaceModal();
       renderExplore();
-      pickDay(p.id);
     };
   }
   function syncCustomPlaces() {
@@ -1662,6 +1853,34 @@
   $("#gal-prev").onclick = () => { galState.idx--; renderGalleryModal(); };
   $("#gal-next").onclick = () => { galState.idx++; renderGalleryModal(); };
   $("#gallery-modal").onclick = ev => { if (ev.target.id === "gallery-modal") closeGallery(); };
+  $("#btn-explore-add-custom").onclick = () => openCustomPlaceModal({ dayIdx: state.active });
+  $("#rep-close").onclick = closeReplaceModal;
+  $("#replace-modal").onclick = ev => { if (ev.target.id === "replace-modal") closeReplaceModal(); };
+  $("#rep-search").addEventListener("input", renderReplaceList);
+  $("#rep-mode-same").onclick = () => {
+    repState.mode = "same";
+    $("#rep-mode-same").classList.add("on"); $("#rep-mode-all").classList.remove("on");
+    renderReplaceList();
+  };
+  $("#rep-mode-all").onclick = () => {
+    repState.mode = "all";
+    $("#rep-mode-all").classList.add("on"); $("#rep-mode-same").classList.remove("on");
+    renderReplaceList();
+  };
+  $("#rep-random").onclick = () => {
+    const cands = getReplaceCandidates().slice(0, 8);
+    if (!cands.length) return toast("Không còn gợi ý khác chưa đi trong mục này");
+    const chosen = cands[Math.floor(Math.random() * cands.length)].p;
+    replaceStop(repState.dayIdx, repState.stopIdx, chosen.id);
+  };
+  $("#rep-create-new").onclick = () => {
+    const curE = state.plan[repState.dayIdx]?.[repState.stopIdx];
+    const curP = curE ? P[curE.id] : null;
+    closeReplaceModal();
+    openCustomPlaceModal({ dayIdx: repState.dayIdx, replaceIdx: repState.stopIdx, cat: curP?.cat, slot: curE ? effPhase(curE) : undefined });
+  };
+  $("#cp-close").onclick = closeCustomPlaceModal;
+  $("#custom-place-modal").onclick = ev => { if (ev.target.id === "custom-place-modal") closeCustomPlaceModal(); };
   {
     let gsx = 0, gsy = 0;
     const stage = $(".gal-stage");
@@ -1677,7 +1896,11 @@
   $$(".tab-body").forEach(tb => tb.addEventListener("scroll", updateTopFab, { passive: true }));
   $("#btn-top")?.addEventListener("click", () => $(".tab-body.active")?.scrollTo({ top: 0, behavior: "smooth" }));
   window.addEventListener("keydown", ev => {
-    if (ev.key === "Escape" && !$("#sheet").classList.contains("hidden")) return closeSheet();
+    if (ev.key === "Escape") {
+      if (!$("#replace-modal").classList.contains("hidden")) return closeReplaceModal();
+      if (!$("#custom-place-modal").classList.contains("hidden")) return closeCustomPlaceModal();
+      if (!$("#sheet").classList.contains("hidden")) return closeSheet();
+    }
     if ($("#gallery-modal").classList.contains("hidden")) return;
     if (ev.key === "Escape") closeGallery();
     else if (ev.key === "ArrowLeft") { galState.idx--; renderGalleryModal(); }
