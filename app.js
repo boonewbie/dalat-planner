@@ -482,7 +482,7 @@
   const CHILL_LUNCH = new Set(["com-nha-linh", "bep-1985-da-lat", "tiem-com-ngay-ba-bua", "com-nieu-nhu-ngoc", "com-nieu-vinh-ky", "tiem-com-nha-gach"]);
   const CHILL_DINNER = new Set(["nuong-mau-dich", "tiem-nuong-chiec-ruong", "tiem-nuong-thuong-thuong", "tui-nuong-lavender", "tiem-nuong-xom-leo", "lau-ga-tao-ngo"]);
   const CHILL_NIGHT = ["sua-dau-nanh-tbh", "quang-truong-lam-vien", "le-retour-wine-bar", "on-the-rocks", "ho-xuan-huong", "blue-hour-tavern"];
-  const PHOTO_CAFES = new Set(["yooberi", "hoa-xuong-rong", "blue-dream-bread", "lululola", "tui-mo-to", "binh-minh-oi", "loi-cua-gio", "dalat-mountain-view", "chuyen-cua-nang"]);
+  const PHOTO_CAFES = new Set(["cheo-veooo", "hoa-xuong-rong", "blue-dream-bread", "lululola", "tui-mo-to", "binh-minh-oi", "loi-cua-gio", "dalat-mountain-view", "chuyen-cua-nang"]);
   const FOOD_SNACKS = new Set(["kem-bo-thanh-thao", "kem-bo-nari", "yaourt-pho-mai-khe-sanh", "xap-xap-ba-trieu", "tiem-banh-cui", "banh-beo-so-4"]);
   const FOOD_NIGHT = ["cho-dem", "xien-nuong-a-u", "sua-dau-nanh-co-lan", "banh-trang-112-nvt", "che-he-da-lat", "banh-trang-di-dinh"];
 
