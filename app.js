@@ -1,10 +1,9 @@
-/* Đà Lạt Đi Đâu – lập lịch trình theo cung đường
+/* Đà Lạt Đi Đâu – lập lịch trình tối ưu theo quãng đường di chuyển
  * Thuật toán:
- *  1) Gom các điểm tham quan ở xa trung tâm theo HƯỚNG (góc phương vị từ khách sạn), cắt ở các khoảng trống lớn nhất → mỗi ngày 1 hướng.
- *  2) Điểm gần trung tâm chia đều cho các ngày (ưu tiên ngày gần nhất).
- *  3) Mỗi ngày: săn mây đầu tiên → các điểm đi theo kiểu "láng giềng gần nhất" (đi xa → về gần).
- *  4) Quán ăn / cafe / chợ đêm được chèn vào vị trí ít phải đi vòng nhất mà vẫn đúng khung giờ (sáng, trưa, chiều, tối).
- *  5) Thiếu bữa nào thì tự gợi ý quán hot gần cung đường nhất.
+ *  1) Gom các điểm tham quan theo CỤM KHOẢNG CÁCH (Farthest-First + Relocate/Swap tối ưu tổng km cả chuyến), không chia mù theo góc hướng.
+ *  2) Mỗi ngày không quá 1 điểm tường hoa (tường hoa tách đều giữa các ngày); tối đa 1 điểm săn mây/ngày.
+ *  3) Trong từng ngày: tối ưu thứ tự bằng hoán vị chính xác / 2-opt theo 5 chặng (Sáng → Trưa → Chiều → Tối → Dạo đêm) để tổng km ngắn nhất.
+ *  4) Quán ăn sáng, ăn trưa, cafe, BBQ tối & dạo đêm chọn quán làm TỔNG QUÃNG ĐƯỜNG PHÁT SINH (detour km) nhỏ nhất dọc tuyến.
  */
 (() => {
   "use strict";
@@ -253,19 +252,28 @@
   }
   function routeKm(entries) { return timeline(entries).totalKm; }
 
-  // ───────── Ordering one day (5 chặng: Sáng → Trưa → Chiều → Tối → Dạo đêm) ─────────
-  function nnOrder(list, from) {
-    const rest = [...list], out = [];
-    let cur = from;
-    while (rest.length) {
-      let bi = 0, bd = Infinity;
-      rest.forEach((e, i) => { const d = km(cur, P[e.id]); if (d < bd) { bd = d; bi = i; } });
-      const e = rest.splice(bi, 1)[0]; out.push(e); cur = P[e.id];
-    }
-    return out;
-  }
-  function chainOrder(list, fromPt, toPt) {
+  // ───────── Ordering one day (5 chặng: Sáng → Trưa → Chiều → Tối → Dạo đêm, tối ưu tổng km) ─────────
+  function exactPathOrder(list, fromPt, toPt) {
     if (list.length <= 1) return [...list];
+    if (list.length <= 5) {
+      let bestOrder = list, bestKm = Infinity;
+      const perm = (arr, k) => {
+        if (k === arr.length) {
+          let d = km(fromPt, P[arr[0].id]);
+          for (let i = 0; i < arr.length - 1; i++) d += km(P[arr[i].id], P[arr[i + 1].id]);
+          if (toPt) d += km(P[arr[arr.length - 1].id], toPt);
+          if (d < bestKm) { bestKm = d; bestOrder = [...arr]; }
+          return;
+        }
+        for (let i = k; i < arr.length; i++) {
+          [arr[k], arr[i]] = [arr[i], arr[k]];
+          perm(arr, k + 1);
+          [arr[k], arr[i]] = [arr[i], arr[k]];
+        }
+      };
+      perm([...list], 0);
+      return bestOrder;
+    }
     const rest = [...list], out = [];
     let cur = fromPt;
     const anchor = toPt || fromPt;
@@ -273,10 +281,31 @@
       let bi = 0, bs = Infinity;
       rest.forEach((e, i) => {
         const p = P[e.id];
-        const s = km(cur, p) + (rest.length > 1 ? km(p, anchor) * 0.25 : 0);
+        const s = km(cur, p) + (rest.length > 1 ? km(p, anchor) * 0.2 : 0);
         if (s < bs) { bs = s; bi = i; }
       });
       const e = rest.splice(bi, 1)[0]; out.push(e); cur = P[e.id];
+    }
+    // 2-opt tinh chỉnh đường đi ngắn nhất giữ nguyên điểm đầu/cuối
+    const pathLen = arr => {
+      let d = km(fromPt, P[arr[0].id]);
+      for (let i = 0; i < arr.length - 1; i++) d += km(P[arr[i].id], P[arr[i + 1].id]);
+      if (toPt) d += km(P[arr[arr.length - 1].id], toPt);
+      return d;
+    };
+    let improved = true, curLen = pathLen(out);
+    while (improved) {
+      improved = false;
+      for (let i = 0; i < out.length - 1; i++) {
+        for (let j = i + 1; j < out.length; j++) {
+          const cand = out.slice(0, i).concat(out.slice(i, j + 1).reverse(), out.slice(j + 1));
+          const len = pathLen(cand);
+          if (len < curLen - 0.05) {
+            out.splice(0, out.length, ...cand);
+            curLen = len; improved = true;
+          }
+        }
+      }
     }
     return out;
   }
@@ -293,20 +322,79 @@
     const late = Math.max(0, st.begin - to), early = Math.max(0, from - st.arrive);
     const r = PHASE_RANK[st.phase] ?? 2;
     let orderPen = 0;
-    for (let k = 0; k < i; k++) if ((PHASE_RANK[tl.stops[k].phase] ?? 2) > r) orderPen += 45;
-    for (let k = i + 1; k < tl.stops.length; k++) if ((PHASE_RANK[tl.stops[k].phase] ?? 2) < r) orderPen += 45;
-    const lateAll = tl.stops.reduce((s, x) => s + (x.warn.length ? 30 : 0), 0);
-    return (tl.totalKm - baseKm) * 3 + late * 0.9 + early * 0.25 + orderPen + lateAll;
+    for (let k = 0; k < i; k++) if ((PHASE_RANK[tl.stops[k].phase] ?? 2) > r) orderPen += 60;
+    for (let k = i + 1; k < tl.stops.length; k++) if ((PHASE_RANK[tl.stops[k].phase] ?? 2) < r) orderPen += 60;
+    const lateAll = tl.stops.reduce((s, x) => s + (x.warn.length ? 120 : 0), 0);
+    const detour = tl.totalKm - baseKm;
+    return { cost: detour * 4 + late * 0.9 + early * 0.25 + orderPen + lateAll, detour, i };
   }
   function bestInsert(seq, e) {
     const baseKm = routeKm(seq);
     const lockFirst = seq[0] && effPhase(seq[0]) === "sunrise" ? 1 : 0;
-    let best = { cost: Infinity, i: seq.length };
+    let best = { cost: Infinity, detour: 0, i: seq.length };
     for (let i = lockFirst; i <= seq.length; i++) {
-      const c = insertionCost(seq, e, i, baseKm);
-      if (c < best.cost) best = { cost: c, i };
+      const res = insertionCost(seq, e, i, baseKm);
+      if (res.cost < best.cost) best = res;
     }
     return best;
+  }
+  function buildPhaseSeq(S, buckets, morningSights, afternoonSights, morningCafes, afternoonCafes, firstSun) {
+    const lunchAnchor = buckets.lunch.length ? centroid(buckets.lunch.map(e => e.id)) : S;
+    const afterSunrisePt = firstSun.length ? P[firstSun[0].id] : S;
+    const bfOrdered = exactPathOrder(buckets.breakfast, afterSunrisePt, morningSights.length ? P[morningSights[0].id] : lunchAnchor);
+    const afterBfPt = bfOrdered.length ? P[bfOrdered[bfOrdered.length - 1].id] : afterSunrisePt;
+    const tag = (list, ph) => list.map(e => (e.phase === ph ? e : { ...e, phase: ph }));
+    const mItemsRaw = [];
+    if (!firstSun.length && !bfOrdered.length && morningCafes.length) {
+      const cOrd = exactPathOrder(morningCafes, afterBfPt, morningSights.length ? P[morningSights[0].id] : lunchAnchor);
+      mItemsRaw.push(...tag(cOrd, "morning"), ...tag(exactPathOrder(morningSights, P[cOrd[cOrd.length - 1].id], lunchAnchor), "morning"));
+    } else {
+      mItemsRaw.push(...tag(exactPathOrder([...morningCafes, ...morningSights], afterBfPt, lunchAnchor), "morning"));
+    }
+    const morningNormal = [...tag(firstSun, "sunrise"), ...tag(bfOrdered, "breakfast"), ...mItemsRaw];
+    let morningSeq = morningNormal;
+    if (firstSun.length && bfOrdered.length && mItemsRaw.length) {
+      const mItemsAlt = tag(exactPathOrder([...morningCafes, ...morningSights], P[firstSun[0].id], P[bfOrdered[0].id]), "morning");
+      const mAlt = [...tag(firstSun, "sunrise"), ...mItemsAlt, ...tag(bfOrdered, "breakfast")];
+      const pathKm = arr => {
+        let d = km(S, P[arr[0].id]) + km(P[arr[arr.length - 1].id], lunchAnchor);
+        for (let k = 0; k < arr.length - 1; k++) d += km(P[arr[k].id], P[arr[k + 1].id]);
+        return d;
+      };
+      if (pathKm(mAlt) + 6 < pathKm(morningNormal)) {
+        const wNorm = timeline(morningNormal).stops.reduce((s, x) => s + x.warn.length, 0);
+        const wAlt = timeline(mAlt).stops.reduce((s, x) => s + x.warn.length, 0);
+        if (wAlt <= wNorm) morningSeq = mAlt;
+      }
+    }
+    const lastMorningPt = morningSeq.length ? P[morningSeq[morningSeq.length - 1].id] : S;
+    const dinnerAnchor = buckets.dinner.length ? centroid(buckets.dinner.map(e => e.id)) : S;
+    const preDinnerAnchor = buckets.sunset.length ? P[buckets.sunset[0].id] : dinnerAnchor;
+    const aftPool = [...afternoonSights, ...afternoonCafes];
+    const lunchSeq = exactPathOrder(buckets.lunch, lastMorningPt, aftPool.length ? P[aftPool[0].id] : preDinnerAnchor);
+    const lastLunchPt = lunchSeq.length ? P[lunchSeq[lunchSeq.length - 1].id] : lastMorningPt;
+    const aftEndAnchor = buckets.sunset.length ? P[buckets.sunset[0].id] : dinnerAnchor;
+    // Thử cả 2 thứ tự chiều (Check-in -> Cafe vs Cafe -> Check-in) xem cách nào ít quay đầu km hơn
+    const aftA_s = tag(exactPathOrder(afternoonSights, lastLunchPt, afternoonCafes.length ? P[afternoonCafes[0].id] : aftEndAnchor), "afternoon");
+    const aftA_c = tag(exactPathOrder(afternoonCafes, aftA_s.length ? P[aftA_s[aftA_s.length - 1].id] : lastLunchPt, aftEndAnchor), "afternoon");
+    const aftB_c = tag(exactPathOrder(afternoonCafes, lastLunchPt, afternoonSights.length ? P[afternoonSights[0].id] : aftEndAnchor), "afternoon");
+    const aftB_s = tag(exactPathOrder(afternoonSights, aftB_c.length ? P[aftB_c[aftB_c.length - 1].id] : lastLunchPt, aftEndAnchor), "afternoon");
+    const optA = [...aftA_s, ...aftA_c], optB = [...aftB_c, ...aftB_s];
+    const subLen = arr => {
+      if (!arr.length) return 0;
+      let d = km(lastLunchPt, P[arr[0].id]) + km(P[arr[arr.length - 1].id], aftEndAnchor);
+      for (let i = 0; i < arr.length - 1; i++) d += km(P[arr[i].id], P[arr[i + 1].id]);
+      return d;
+    };
+    const aftOrdered = subLen(optB) + 0.5 < subLen(optA) ? optB : optA;
+    const afterAftSubPt = aftOrdered.length ? P[aftOrdered[aftOrdered.length - 1].id] : lastLunchPt;
+    const sunsetOrd = tag(exactPathOrder(buckets.sunset, afterAftSubPt, dinnerAnchor), "sunset");
+    const afterAftPt = sunsetOrd.length ? P[sunsetOrd[sunsetOrd.length - 1].id] : afterAftSubPt;
+    const nightAnchor = buckets.night.length ? P[buckets.night[0].id] : S;
+    const dinnerSeq = tag(exactPathOrder(buckets.dinner, afterAftPt, nightAnchor), "dinner");
+    const lastDinnerPt = dinnerSeq.length ? P[dinnerSeq[dinnerSeq.length - 1].id] : afterAftPt;
+    const nightSeq = tag(exactPathOrder(buckets.night, lastDinnerPt, S), "night");
+    return [...morningSeq, ...tag(lunchSeq, "lunch"), ...aftOrdered, ...sunsetOrd, ...dinnerSeq, ...nightSeq];
   }
   function orderDay(entries) {
     const S = state.start;
@@ -329,18 +417,21 @@
     const morningSights = [], afternoonSights = [], flexSights = [];
     buckets.sights.forEach(e => {
       const p = P[e.id];
-      if (e.phase === "morning" || openRange(p)[1] < toMin("15:30")) morningSights.push(e);
-      else if (e.phase === "afternoon" || effSlot(p) === "afternoon") afternoonSights.push(e);
+      if (openRange(p)[1] < toMin("15:30")) morningSights.push(e);
+      else if (e.phase === "morning" && effSlot(p) === "morning") flexSights.push(e);
+      else if (e.phase === "afternoon" || effSlot(p) === "afternoon") flexSights.push(e);
       else flexSights.push(e);
     });
-    // Điểm xa trung tâm xếp đi buổi sáng, giữ tổng thời lượng sáng hợp lý để ăn trưa đúng giờ (11:15–13:00)
-    flexSights.sort((a, b) => km(S, P[b.id]) - km(S, P[a.id]));
+    // Xếp các điểm xa vào cụm buổi sáng (hoặc ghép cùng buổi nếu gần nhau), kiểm tra tổng km + giờ trưa hợp lý
+    const anchorOut = firstSun.length ? P[firstSun[0].id] : S;
+    flexSights.sort((a, b) => km(anchorOut, P[a.id]) - km(anchorOut, P[b.id]));
     let morningMin = firstSun.length ? 85 : 0;
     morningSights.forEach(e => { morningMin += (P[e.id].stay || 50); });
     const morningBudget = firstSun.length ? 1 : 2;
     flexSights.forEach(e => {
       const st = P[e.id].stay || 50;
-      if (morningSights.length < morningBudget && morningMin + st <= 165) {
+      const preferMorn = effSlot(P[e.id]) !== "afternoon" && e.phase !== "afternoon";
+      if (preferMorn && morningSights.length < morningBudget && morningMin + st <= 165) {
         morningSights.push(e);
         morningMin += st;
       } else {
@@ -359,44 +450,31 @@
       afternoonCafes.push(morningCafes.pop());
     }
 
-    const lunchAnchor = buckets.lunch.length ? centroid(buckets.lunch.map(e => e.id)) : S;
-    const afterSunrisePt = firstSun.length ? P[firstSun[0].id] : S;
-    const bfOrdered = chainOrder(buckets.breakfast, afterSunrisePt, morningSights.length ? P[morningSights[0].id] : lunchAnchor);
-    const afterBfPt = bfOrdered.length ? P[bfOrdered[bfOrdered.length - 1].id] : afterSunrisePt;
-
-    const tag = (list, ph) => list.map(e => (e.phase === ph ? e : { ...e, phase: ph }));
-    const mItemsRaw = [];
-    if (!firstSun.length && !bfOrdered.length && morningCafes.length) {
-      const cOrd = chainOrder(morningCafes, afterBfPt, lunchAnchor);
-      mItemsRaw.push(...tag(cOrd, "morning"), ...tag(chainOrder(morningSights, P[cOrd[cOrd.length - 1].id], lunchAnchor), "morning"));
-    } else {
-      mItemsRaw.push(...tag(chainOrder([...morningCafes, ...morningSights], afterBfPt, lunchAnchor), "morning"));
+    let bestSeq = buildPhaseSeq(S, buckets, morningSights, afternoonSights, morningCafes, afternoonCafes, firstSun);
+    const scoreSeq = seq => {
+      const tl = timeline(seq);
+      const warns = tl.stops.reduce((s, x) => s + x.warn.length, 0);
+      return tl.totalKm + warns * 40;
+    };
+    let bestScore = scoreSeq(bestSeq);
+    // Thử hoán đổi 1 điểm Sáng ↔ Chiều nếu cùng mở cửa cả ngày và giúp tổng quãng đường ngắn hơn đáng kể (tránh quay đầu)
+    for (let mi = 0; mi < morningSights.length; mi++) {
+      for (let ai = 0; ai < afternoonSights.length; ai++) {
+        const ms = morningSights[mi], as = afternoonSights[ai];
+        if (openRange(P[as.id])[1] < toMin("15:30") || openRange(P[ms.id])[1] < toMin("15:30")) continue;
+        const mCand = morningSights.map((x, idx) => idx === mi ? as : x);
+        const aCand = afternoonSights.map((x, idx) => idx === ai ? ms : x);
+        const candSeq = buildPhaseSeq(S, buckets, mCand, aCand, morningCafes, afternoonCafes, firstSun);
+        const sc = scoreSeq(candSeq);
+        if (sc < bestScore - 1.2) {
+          bestScore = sc;
+          bestSeq = candSeq;
+          morningSights[mi] = as;
+          afternoonSights[ai] = ms;
+        }
+      }
     }
-
-    const morningSeq = [...tag(firstSun, "sunrise"), ...tag(bfOrdered, "breakfast"), ...mItemsRaw];
-    const lastMorningPt = morningSeq.length ? P[morningSeq[morningSeq.length - 1].id] : S;
-
-    const preDinnerAnchor = buckets.sunset.length
-      ? P[buckets.sunset[0].id]
-      : (buckets.dinner.length ? P[buckets.dinner[0].id] : S);
-    const aftPool = [...afternoonSights, ...afternoonCafes];
-    const lunchSeq = tag(chainOrder(buckets.lunch, lastMorningPt, aftPool.length ? P[aftPool[0].id] : preDinnerAnchor), "lunch");
-    const lastLunchPt = lunchSeq.length ? P[lunchSeq[lunchSeq.length - 1].id] : lastMorningPt;
-
-    const dinnerAnchor = buckets.dinner.length ? centroid(buckets.dinner.map(e => e.id)) : S;
-    const aftSightsOrd = tag(chainOrder(afternoonSights, lastLunchPt, afternoonCafes.length ? P[afternoonCafes[0].id] : (buckets.sunset.length ? P[buckets.sunset[0].id] : dinnerAnchor)), "afternoon");
-    const afterAftSightPt = aftSightsOrd.length ? P[aftSightsOrd[aftSightsOrd.length - 1].id] : lastLunchPt;
-    const aftCafeOrd = tag(chainOrder(afternoonCafes, afterAftSightPt, buckets.sunset.length ? P[buckets.sunset[0].id] : dinnerAnchor), "afternoon");
-    const afterAftCafePt = aftCafeOrd.length ? P[aftCafeOrd[aftCafeOrd.length - 1].id] : afterAftSightPt;
-    const sunsetOrd = tag(chainOrder(buckets.sunset, afterAftCafePt, dinnerAnchor), "sunset");
-    const afterAftPt = sunsetOrd.length ? P[sunsetOrd[sunsetOrd.length - 1].id] : afterAftCafePt;
-
-    const nightAnchor = buckets.night.length ? P[buckets.night[0].id] : S;
-    const dinnerSeq = tag(chainOrder(buckets.dinner, afterAftPt, nightAnchor), "dinner");
-    const lastDinnerPt = dinnerSeq.length ? P[dinnerSeq[dinnerSeq.length - 1].id] : afterAftPt;
-    const nightSeq = tag(chainOrder(buckets.night, lastDinnerPt, S), "night");
-
-    return [...morningSeq, ...lunchSeq, ...aftSightsOrd, ...aftCafeOrd, ...sunsetOrd, ...dinnerSeq, ...nightSeq];
+    return bestSeq;
   }
 
   // ───────── Vibe preference sets (Gen Z viral 2025–2026) ─────────
@@ -471,62 +549,123 @@
     return [...sun, ...rest].map(p => p.id);
   }
 
-  function clusterByDirection(sightIds, n) {
+  // ───────── Auto-plan clustering by minimum travel distance (km) ─────────
+  function clusterTourKm(ids) {
+    if (!ids.length) return 0;
     const S = state.start;
-    const pts = sightIds.map(id => ({ id, d: km(S, P[id]), b: bearing(S, P[id]) }));
-    const outer = pts.filter(x => x.d > 3.0).sort((a, b) => a.b - b.b);
-    const inner = pts.filter(x => x.d <= 3.0);
+    const ord = exactPathOrder(ids.map(id => ({ id })), S, S);
+    let d = km(S, P[ord[0].id]);
+    for (let i = 0; i < ord.length - 1; i++) d += km(P[ord[i].id], P[ord[i + 1].id]);
+    return d + km(P[ord[ord.length - 1].id], S);
+  }
+  function clusterByDistance(sightIds, n) {
     const days = Array.from({ length: n }, () => []);
-    const k = Math.min(n, outer.length);
-    if (k > 0) {
-      const gaps = outer.map((x, i) => ({ i, g: ((outer[(i + 1) % outer.length].b - x.b) + 360) % 360 || (outer.length === 1 ? 360 : 0) }));
-      const cuts = gaps.sort((a, b) => b.g - a.g).slice(0, k).map(g => g.i).sort((a, b) => a - b);
-      for (let c = 0; c < k; c++) {
-        const from = cuts[c] + 1, to = cuts[(c + 1) % k];
-        let i = from % outer.length;
-        while (true) { days[c].push(outer[i].id); if (i === to) break; i = (i + 1) % outer.length; }
-      }
-      // cân bằng: nhóm quá đông (> 4 điểm ngoại ô) chia sang ngày trống hoặc ngày kề góc
-      for (let c = 0; c < n; c++) {
-        const empty = days.findIndex(d => d.length === 0);
-        if (empty < 0) break;
-        const big = days.reduce((bi, d, i) => d.length > days[bi].length ? i : bi, 0);
-        if (days[big].length < 4) break;
-        const sorted = days[big].sort((a, b) => bearing(S, P[a]) - bearing(S, P[b]));
-        days[empty] = sorted.splice(Math.ceil(sorted.length / 2));
-      }
-    }
-    // chỉ dời điểm săn mây thừa nếu ngày nhận nằm gần cùng hướng (< 60°), tránh ghép 2 hướng ngược nhau
+    if (!sightIds.length) return days;
+    const S = state.start;
     const isSun = id => effSlot(P[id]) === "sunrise";
-    days.forEach((d, i) => {
-      const suns = d.filter(isSun);
-      suns.slice(1).forEach(id => {
-        const bId = bearing(S, P[id]);
-        const target = days.map((dd, j) => ({ j, has: dd.some(isSun), ang: dd.length ? angDiff(bId, bearing(S, centroid(dd))) : 0 }))
-          .filter(x => !x.has && x.j !== i && x.ang < 60).sort((a, b) => a.ang - b.ang)[0];
-        if (target) { d.splice(d.indexOf(id), 1); days[target.j].push(id); }
-      });
-    });
-    // điểm trung tâm: chia đều cho ngày gần + ít điểm nhất (tránh dồn 2 bức tường hoa vào 1 ngày; các con đường/dốc vẫn đi cùng được)
-    inner.sort((a, b) => b.d - a.d).forEach(x => {
-      const isFlw = isFlowerWall(P[x.id]);
-      let best = 0, bs = Infinity;
+    const isFlw = id => isFlowerWall(P[id]);
+    const canHold = (ids, addId, remId = null) => {
+      const next = remId ? ids.filter(x => x !== remId) : [...ids];
+      if (addId) next.push(addId);
+      return next.filter(isFlw).length <= 1 && next.filter(isSun).length <= 1;
+    };
+    const targetMax = Math.max(2, Math.ceil(sightIds.length / n));
+    const groupObj = ids => {
+      const tour = clusterTourKm(ids);
+      let spreadPen = 0, staySum = 0;
+      for (let a = 0; a < ids.length; a++) {
+        const pA = P[ids[a]];
+        staySum += pA.stay || 55;
+        for (let b = a + 1; b < ids.length; b++) {
+          const pB = P[ids[b]];
+          const dAB = km(pA, pB);
+          // Nếu 2 điểm ngoại ô (>7km tính từ trung tâm) nằm cách nhau >16km khác cực (vd Đan Kia Bắc vs The Florest Tây Nam), tách sang ngày khác
+          if (dAB > 16 && km(S, pA) > 7 && km(S, pB) > 7) spreadPen += (dAB - 16) * 2.2;
+        }
+      }
+      const overKmPen = Math.max(0, tour - 48) * 0.9;
+      const stayPen = Math.max(0, staySum - 205) * 0.14;
+      return tour + spreadPen + overKmPen + stayPen + (ids.length === 0 ? 10 : 0) + Math.max(0, ids.length - targetMax) * 4.5;
+    };
+
+    // 1) Gieo mầm từ các điểm xa nhất và tách biệt nhau theo km thực tế (tránh gom 2 cực xa thành 1 ngày)
+    const remaining = [...sightIds].sort((a, b) => km(S, P[b]) - km(S, P[a]));
+    const seeds = [];
+    for (let k = 0; k < n && remaining.length; k++) {
+      let bestIdx = 0;
+      if (k > 0) {
+        let bestScore = -Infinity;
+        remaining.forEach((id, idx) => {
+          const minToSeed = Math.min(...seeds.map(sid => km(P[sid], P[id])));
+          const s = minToSeed + km(S, P[id]) * 0.2;
+          if (s > bestScore) { bestScore = s; bestIdx = idx; }
+        });
+        const candMin = Math.min(...seeds.map(sid => km(P[sid], P[remaining[bestIdx]])));
+        if (candMin < 3.5 && remaining.some(id => km(S, P[id]) > 3.5)) {
+          // nếu điểm xa còn lại nằm sát ngay cụm đã chọn (<3.5km), vẫn giữ quyền để tối ưu chèn vào ngày đó nếu tiết kiệm km
+        }
+      }
+      const chosen = remaining.splice(bestIdx, 1)[0];
+      seeds.push(chosen);
+      days[k].push(chosen);
+    }
+
+    // 2) Phân bổ các điểm còn lại vào ngày tăng ít km vòng nhất (strict <=1 tường hoa & <=1 săn mây/ngày)
+    remaining.forEach(id => {
+      let bestDay = 0, bestDelta = Infinity;
       days.forEach((d, i) => {
-        const flwPen = isFlw && d.some(id => isFlowerWall(P[id])) ? 100 : 0;
-        const s = centroidDist(d, P[x.id]) + d.length * 2.2 + flwPen;
-        if (s < bs) { bs = s; best = i; }
+        const penalty = canHold(d, id) ? 0 : 1e6;
+        const delta = (groupObj([...d, id]) - groupObj(d)) + penalty;
+        if (delta < bestDelta) { bestDelta = delta; bestDay = i; }
       });
-      days[best].push(x.id);
+      days[bestDay].push(id);
     });
-    // mỗi ngày tối đa 1 bức tường hoa (dời tường hoa thừa sang ngày chưa có)
-    days.forEach((d, i) => {
-      const flws = d.filter(id => isFlowerWall(P[id]));
-      flws.slice(1).forEach(id => {
-        const target = days.map((dd, j) => ({ j, has: dd.some(x => isFlowerWall(P[x])), dist: centroidDist(dd, P[id]) + dd.length * 2 }))
-          .filter(x => !x.has && x.j !== i).sort((a, b) => a.dist - b.dist)[0];
-        if (target) { d.splice(d.indexOf(id), 1); days[target.j].push(id); }
-      });
-    });
+
+    // 3) Tinh chỉnh liên ngày: Chuyển điểm (Relocate) & Đổi chéo (2-day Swap) để giảm tổng km toàn chuyến
+    for (let pass = 0; pass < 3; pass++) {
+      let changed = false;
+      // 3a. Relocate 1 điểm sang ngày khác nếu tổng km giảm rõ rệt
+      for (let i = 0; i < n; i++) {
+        for (let idx = days[i].length - 1; idx >= 0; idx--) {
+          const id = days[i][idx];
+          if (days[i].length <= 1 && sightIds.length >= n) continue;
+          const curI = groupObj(days[i]);
+          let bestJ = -1, bestGain = 0.35;
+          for (let j = 0; j < n; j++) {
+            if (i === j || !canHold(days[j], id)) continue;
+            const nextI = days[i].filter(x => x !== id);
+            const nextJ = [...days[j], id];
+            const gain = (curI + groupObj(days[j])) - (groupObj(nextI) + groupObj(nextJ));
+            if (gain > bestGain) { bestGain = gain; bestJ = j; }
+          }
+          if (bestJ >= 0) {
+            days[i].splice(idx, 1);
+            days[bestJ].push(id);
+            changed = true;
+          }
+        }
+      }
+      // 3b. Swap 1-1 giữa 2 ngày nếu giảm tổng km
+      for (let i = 0; i < n; i++) {
+        for (let j = i + 1; j < n; j++) {
+          for (let aIdx = 0; aIdx < days[i].length; aIdx++) {
+            for (let bIdx = 0; bIdx < days[j].length; bIdx++) {
+              const a = days[i][aIdx], b = days[j][bIdx];
+              if (!canHold(days[i], b, a) || !canHold(days[j], a, b)) continue;
+              const nextI = days[i].map((x, k) => k === aIdx ? b : x);
+              const nextJ = days[j].map((x, k) => k === bIdx ? a : x);
+              const gain = (groupObj(days[i]) + groupObj(days[j])) - (groupObj(nextI) + groupObj(nextJ));
+              if (gain > 0.35) {
+                days[i][aIdx] = b;
+                days[j][bIdx] = a;
+                changed = true;
+              }
+            }
+          }
+        }
+      }
+      if (!changed) break;
+    }
     return days;
   }
   function centroid(ids) {
@@ -547,21 +686,36 @@
     const wish = state.wish.filter(id => P[id]);
     const sightIds = wish.filter(id => isSight(P[id]));
     const eatIds = wish.filter(id => isEat(P[id]));
-    const groups = clusterByDirection(sightIds, n);
-    const used = new Set(wish);
+    const groups = clusterByDistance(sightIds, n);
+
+    // Tuyệt đối không để quá 1 điểm tường hoa trong cùng 1 ngày (kể cả khi wishlist nhiều tường hoa)
+    groups.forEach((g, i) => {
+      const flws = g.filter(id => isFlowerWall(P[id]));
+      for (let k = 1; k < flws.length; k++) {
+        const id = flws[k];
+        g.splice(g.indexOf(id), 1);
+        const tgt = groups
+          .map((og, j) => ({ j, d: centroidDist(og, P[id]) + og.length * 1.5 }))
+          .filter(x => x.j !== i && !groups[x.j].some(gid => isFlowerWall(P[gid])))
+          .sort((a, b) => a.d - b.d)[0];
+        if (tgt) groups[tgt.j].push(id);
+      }
+    });
+
+    const used = new Set(groups.flat().concat(eatIds));
     const maxFlower = maxFlowerForTrip(n, vibe);
     let flowerCount = groups.flat().filter(id => isFlowerWall(P[id])).length;
     const minSight = vibe === "chill" || vibe === "food" ? 1 : 2;
     if (state.autofill) {
       const cats = state.cats.filter(c => SIGHT_CATS.includes(c));
       groups.forEach(g => {
-        const hasFlw = g.some(id => isFlowerWall(P[id]));
+        const hasFlw = () => g.some(id => isFlowerWall(P[id]));
         const pool = PLACES.filter(p => isSight(p) && !used.has(p.id) && p.hot && effSlot(p) !== "sunrise" && effSlot(p) !== "night" &&
-          !NIGHT_WALK_IDS.has(p.id) && (!isFlowerWall(p) || (!hasFlw && flowerCount < maxFlower)) && (cats.length ? cats.includes(p.cat) : true));
+          !NIGHT_WALK_IDS.has(p.id) && (!isFlowerWall(p) || (!hasFlw() && flowerCount < maxFlower)) && (cats.length ? cats.includes(p.cat) : true));
         while (g.length < minSight && pool.length) {
-          const c = centroid(g);
-          pool.sort((a, b) => km(c, a) - km(c, b));
-          const idx = pool.findIndex(p => !isFlowerWall(p) || (!g.some(id => isFlowerWall(P[id])) && flowerCount < maxFlower));
+          const curKm = clusterTourKm(g);
+          pool.sort((a, b) => (clusterTourKm([...g, a.id]) - curKm) - (clusterTourKm([...g, b.id]) - curKm));
+          const idx = pool.findIndex(p => !isFlowerWall(p) || (!hasFlw() && flowerCount < maxFlower));
           if (idx < 0) break;
           const p = pool.splice(idx, 1)[0]; g.push(p.id); used.add(p.id);
           if (isFlowerWall(p)) flowerCount++;
@@ -571,13 +725,15 @@
     let plan = groups.map(g => g.map(id => ({ id, auto: !wish.includes(id), manual: manualSet.has(id) })));
     const phaseCount = (day, ph) => day.filter(e => effPhase(e) === ph).length;
     eatIds.forEach(id => {
-      const p = P[id], ph = effPhase({ id });
+      const ph = effPhase({ id });
       let best = 0, bs = Infinity;
       plan.forEach((day, i) => {
-        const s = centroidDist(day.map(e => e.id), p) + phaseCount(day, ph) * 6 + day.length * 0.3;
+        const ins = bestInsert(day, { id, auto: false });
+        const s = ins.detour * 2.5 + phaseCount(day, ph) * 8 + day.length * 0.4;
         if (s < bs) { bs = s; best = i; }
       });
-      plan[best].push({ id, auto: false, manual: manualSet.has(id) });
+      const ins = bestInsert(plan[best], { id, auto: false });
+      plan[best].splice(ins.i, 0, { id, auto: false, manual: manualSet.has(id) });
     });
     plan = plan.map(day => orderDay(day));
     const tripCtx = { maxFlower, flowerCount };
@@ -586,30 +742,40 @@
     state.active = 0;
     save();
     renderAll(true);
-    toast(`${vInfo.emoji} Đã xếp ${n} ngày kiểu "${vInfo.label}"`);
+    toast(`${vInfo.emoji} Đã xếp ${n} ngày tối ưu quãng đường · ${vInfo.label}`);
   }
 
-  function pickBest(cands, anchorPt, bonusFn) {
+  function pickBestByDetour(seq, cands, phase, bonusFn) {
     if (!cands.length) return null;
-    const anchor = anchorPt || state.start;
+    if (!seq.length) {
+      let best = null, bs = Infinity;
+      cands.forEach(p => {
+        const s = km(state.start, p) * 2.0 + (p.pick ? -1.5 : 0) + (p.hot ? -1.0 : 0) + (bonusFn ? bonusFn(p) : 0);
+        if (s < bs) { bs = s; best = { p, i: 0 }; }
+      });
+      return best;
+    }
     let best = null, bs = Infinity;
     cands.forEach(p => {
-      const s = km(anchor, p) + (p.pick ? -1.4 : 0) + (p.hot ? -0.9 : 0) + (bonusFn ? bonusFn(p) : 0);
-      if (s < bs) { bs = s; best = p; }
+      const ins = bestInsert(seq, { id: p.id, auto: true, phase });
+      const s = ins.cost + (p.pick ? -1.5 : 0) + (p.hot ? -1.0 : 0) + (bonusFn ? bonusFn(p) : 0);
+      if (s < bs) { bs = s; best = { p, i: ins.i }; }
     });
     return best;
   }
   function autofillDay(day, used, dayIdx = 0, tripCtx = { maxFlower: 2, flowerCount: 0 }) {
-    let seq = [...day];
-    const S = state.start;
+    let seq = orderDay(day);
     const vibe = state.vibe || "balanced";
-    const anchorIds = seq.filter(e => isSight(P[e.id]) && !NIGHT_WALK_IDS.has(e.id)).map(e => e.id);
-    const corridorPt = anchorIds.length ? centroid(anchorIds) : S;
-    const midPt = anchorIds.length ? { lat: (corridorPt.lat + S.lat) / 2, lng: (corridorPt.lng + S.lng) / 2 } : S;
     const hasSun = seq.some(e => effPhase(e) === "sunrise");
-    const sunPt = hasSun ? P[seq.find(e => effPhase(e) === "sunrise").id] : S;
     const sightCats = state.cats.filter(c => SIGHT_CATS.includes(c));
     const canAddFlower = () => !seq.some(e => isFlowerWall(P[e.id])) && tripCtx.flowerCount < tripCtx.maxFlower;
+    const insertPick = (res, ph) => {
+      if (!res) return null;
+      seq.splice(res.i, 0, { id: res.p.id, auto: true, phase: ph });
+      used.add(res.p.id);
+      if (isFlowerWall(res.p)) tripCtx.flowerCount++;
+      return res.p;
+    };
 
     // A) Buổi sáng: ăn sáng (hoặc cafe sáng chill) + điểm check-in sáng dọc tuyến
     const hasMorningFoodOrCafe = seq.some(e => {
@@ -619,104 +785,101 @@
     if (!hasMorningFoodOrCafe) {
       const allowAn = !state.cats.length || state.cats.includes("an");
       const allowCafe = !state.cats.length || state.cats.includes("cafe");
-      let pick = null, ph = "breakfast";
+      let res = null, ph = "breakfast";
       if (allowAn) {
         const bfCands = PLACES.filter(p => !used.has(p.id) && p.cat === "an" && effSlot(p) === "breakfast");
-        pick = pickBest(bfCands, hasSun ? { lat: (sunPt.lat + corridorPt.lat) / 2, lng: (sunPt.lng + corridorPt.lng) / 2 } : corridorPt);
+        res = pickBestByDetour(seq, bfCands, "breakfast");
       }
-      if (!pick && allowCafe) {
+      if (!res && allowCafe) {
         const cfCands = PLACES.filter(p => !used.has(p.id) && p.cat === "cafe" && effSlot(p) !== "sunrise" && effSlot(p) !== "sunset");
-        pick = pickBest(cfCands, corridorPt);
+        res = pickBestByDetour(seq, cfCands, "morning");
         ph = "morning";
       }
-      if (pick) { seq.push({ id: pick.id, auto: true, phase: ph }); used.add(pick.id); }
+      insertPick(res, ph);
     }
     const morningSightCount = seq.filter(e => isSight(P[e.id]) && effPhase(e) === "morning").length;
     if (morningSightCount === 0 && !hasSun) {
       const allowFlw = canAddFlower();
       const mCands = PLACES.filter(p => !used.has(p.id) && isSight(p) && effSlot(p) !== "sunrise" && effSlot(p) !== "night" &&
         !NIGHT_WALK_IDS.has(p.id) && (!isFlowerWall(p) || allowFlw) && (sightCats.length ? sightCats.includes(p.cat) : true));
-      const pick = pickBest(mCands, corridorPt, p => (vibe === "photo" && p.cat === "tuonghoa" ? -1.5 : 0));
-      if (pick) { seq.push({ id: pick.id, auto: true, phase: "morning" }); used.add(pick.id); if (isFlowerWall(pick)) tripCtx.flowerCount++; }
+      const res = pickBestByDetour(seq, mCands, "morning", p => (vibe === "photo" && p.cat === "tuonghoa" ? -1.5 : 0));
+      insertPick(res, "morning");
     }
 
-    // B) Buổi trưa: 1 quán ăn trưa đúng điệu dọc tuyến (gà nướng cơm lam, cơm nhà Linh, nem nướng, bánh bèo, cơm niêu...)
+    // B) Buổi trưa: 1 quán ăn trưa đúng tuyến đi (không bắt quay ngược về trung tâm nếu đi xa như Tà Nung/Cầu Đất)
     if (!seq.some(e => effPhase(e) === "lunch")) {
       const prioCands = PLACES.filter(p => !used.has(p.id) && LUNCH_PRIORITY_IDS.has(p.id));
       const otherCands = PLACES.filter(p => !used.has(p.id) && isLunchPlace(p));
-      const lunchPool = prioCands.length ? prioCands : (otherCands.length ? otherCands : PLACES.filter(p => !used.has(p.id) && p.cat === "an" && isOpenAt(p, toMin("12:00"))));
-      const pick = pickBest(lunchPool, midPt, p => (LUNCH_PRIORITY_IDS.has(p.id) ? -2.2 : 0) + (vibe === "chill" && CHILL_LUNCH.has(p.id) ? -2.4 : 0));
-      if (pick) { seq.push({ id: pick.id, auto: true, phase: "lunch" }); used.add(pick.id); }
+      const lunchPool = prioCands.length || otherCands.length
+        ? [...prioCands, ...otherCands]
+        : PLACES.filter(p => !used.has(p.id) && p.cat === "an" && isOpenAt(p, toMin("12:00")));
+      const res = pickBestByDetour(seq, lunchPool, "lunch", p => (LUNCH_PRIORITY_IDS.has(p.id) ? -2.2 : 0) + (vibe === "chill" && CHILL_LUNCH.has(p.id) ? -2.4 : 0));
+      insertPick(res, "lunch");
     }
 
-    // C) Buổi chiều: check-in / ăn xế + cafe chiều chill / ngắm hoàng hôn
-    const orderedPre = orderDay(seq);
-    const hasAftSight = orderedPre.some(e => isSight(P[e.id]) && effPhase(e) === "afternoon");
+    // C) Buổi chiều: check-in / ăn xế + cafe chiều chill / ngắm hoàng hôn thuận đường nhất
+    const hasAftSight = seq.some(e => isSight(P[e.id]) && effPhase(e) === "afternoon");
     if (!hasAftSight && vibe !== "chill") {
       if (vibe === "food") {
         const snCands = PLACES.filter(p => !used.has(p.id) && FOOD_SNACKS.has(p.id));
-        const pick = pickBest(snCands, midPt);
-        if (pick) { seq.push({ id: pick.id, auto: true, phase: "afternoon" }); used.add(pick.id); }
+        insertPick(pickBestByDetour(seq, snCands, "afternoon"), "afternoon");
       } else {
         const allowFlw = canAddFlower();
         const aCands = PLACES.filter(p => !used.has(p.id) && isSight(p) && effSlot(p) !== "sunrise" && effSlot(p) !== "night" &&
           !NIGHT_WALK_IDS.has(p.id) && openRange(p)[1] >= toMin("16:30") && (!isFlowerWall(p) || allowFlw) && (sightCats.length ? sightCats.includes(p.cat) : true));
-        const pick = pickBest(aCands, midPt, p => (effSlot(p) === "afternoon" ? -1.8 : 0) + (vibe === "photo" && p.cat === "tuonghoa" ? -1.8 : 0));
-        if (pick) { seq.push({ id: pick.id, auto: true, phase: "afternoon" }); used.add(pick.id); if (isFlowerWall(pick)) tripCtx.flowerCount++; }
+        const res = pickBestByDetour(seq, aCands, "afternoon", p => (effSlot(p) === "afternoon" ? -1.8 : 0) + (vibe === "photo" && p.cat === "tuonghoa" ? -1.8 : 0));
+        insertPick(res, "afternoon");
       }
     }
     const hasAftCafe = seq.some(e => P[e.id].cat === "cafe" && ["afternoon", "sunset"].includes(effPhase(e)));
     if (!hasAftCafe) {
       const cCands = PLACES.filter(p => !used.has(p.id) && p.cat === "cafe" && effSlot(p) !== "sunrise");
-      const pick = pickBest(cCands, midPt, p => {
+      const res = pickBestByDetour(seq, cCands, "afternoon", p => {
         let b = effSlot(p) === "sunset" || effSlot(p) === "afternoon" ? -1.4 : 0;
         if (vibe === "chill" && CHILL_CAFES.has(p.id)) b -= 2.5;
         if (vibe === "photo" && PHOTO_CAFES.has(p.id)) b -= 2.5;
         return b;
       });
-      if (pick) {
-        seq.push({ id: pick.id, auto: true, phase: effSlot(pick) === "sunset" ? "sunset" : "afternoon" });
-        used.add(pick.id);
-      }
+      if (res) insertPick(res, effSlot(res.p) === "sunset" ? "sunset" : "afternoon");
     }
 
-    // D) Buổi tối: 1 quán BBQ / Nướng / Lẩu nóng
+    // D) Buổi tối: 1 quán BBQ / Nướng / Lẩu nóng ít vòng vèo nhất trên đường về
     if (!seq.some(e => effPhase(e) === "dinner")) {
       const dCands = PLACES.filter(p => !used.has(p.id) && isDinnerPlace(p));
       const fallback = dCands.length ? dCands : PLACES.filter(p => !used.has(p.id) && p.cat === "nuong");
-      const pick = pickBest(fallback, { lat: (midPt.lat + S.lat) / 2, lng: (midPt.lng + S.lng) / 2 },
-        p => (vibe === "chill" && CHILL_DINNER.has(p.id) ? -2.2 : 0));
-      if (pick) { seq.push({ id: pick.id, auto: true, phase: "dinner" }); used.add(pick.id); }
+      const res = pickBestByDetour(seq, fallback, "dinner", p => (vibe === "chill" && CHILL_DINNER.has(p.id) ? -2.2 : 0));
+      insertPick(res, "dinner");
     }
 
     // E) Dạo đêm: Xoay vòng theo vibe (Chợ đêm / Uống sữa nóng / Quảng trường / Bar nhẹ)
     if (!seq.some(e => effPhase(e) === "night")) {
-      let nPick = null;
+      let nRes = null;
       if (vibe === "chill") {
-        const id = CHILL_NIGHT.filter(x => P[x] && !used.has(x))[dayIdx % CHILL_NIGHT.length] || CHILL_NIGHT.find(x => P[x] && !used.has(x));
-        if (id) nPick = P[id];
+        const list = CHILL_NIGHT.filter(x => P[x] && !used.has(x)).map(x => P[x]);
+        const rotated = list.length ? [list[dayIdx % list.length]] : [];
+        nRes = pickBestByDetour(seq, rotated, "night");
       } else if (vibe === "food") {
-        const id = FOOD_NIGHT.find((x, k) => k >= dayIdx % FOOD_NIGHT.length && P[x] && !used.has(x)) || FOOD_NIGHT.find(x => P[x] && !used.has(x));
-        if (id) nPick = P[id];
+        const list = FOOD_NIGHT.filter(x => P[x] && !used.has(x)).map(x => P[x]);
+        const rotated = list.length ? [list[dayIdx % list.length]] : [];
+        nRes = pickBestByDetour(seq, rotated, "night");
       }
-      if (!nPick && state.cats.includes("bar") && dayIdx % 4 === 3) {
+      if (!nRes && state.cats.includes("bar") && dayIdx % 4 === 3) {
         const bCands = PLACES.filter(p => !used.has(p.id) && p.cat === "bar" && effSlot(p) === "night");
-        nPick = pickBest(bCands, S);
+        nRes = pickBestByDetour(seq, bCands, "night");
       }
-      if (!nPick) {
-        const grp = NIGHT_WALK_GROUPS[dayIdx % NIGHT_WALK_GROUPS.length];
-        const id = grp.find(x => P[x] && !used.has(x));
-        if (id) nPick = P[id];
+      if (!nRes) {
+        const grp = NIGHT_WALK_GROUPS[dayIdx % NIGHT_WALK_GROUPS.length].filter(x => P[x] && !used.has(x)).map(x => P[x]);
+        nRes = pickBestByDetour(seq, grp, "night");
       }
-      if (!nPick) {
-        const anyId = [...NIGHT_WALK_IDS].find(x => P[x] && !used.has(x));
-        if (anyId) nPick = P[anyId];
+      if (!nRes) {
+        const anyPool = [...NIGHT_WALK_IDS].filter(x => P[x] && !used.has(x)).map(x => P[x]);
+        nRes = pickBestByDetour(seq, anyPool, "night");
       }
-      if (!nPick) {
+      if (!nRes) {
         const fallback = PLACES.filter(p => !used.has(p.id) && p.cat === "dem" && effSlot(p) === "night");
-        nPick = pickBest(fallback, S);
+        nRes = pickBestByDetour(seq, fallback, "night");
       }
-      if (nPick) { seq.push({ id: nPick.id, auto: true, phase: "night" }); used.add(nPick.id); }
+      insertPick(nRes, "night");
     }
     return seq;
   }
@@ -1036,34 +1199,44 @@
 
   // ───────── Plan editing ─────────
   function dayOf(id) { return state.plan.findIndex(d => d.some(e => e.id === id)); }
+  function hasFlowerWallInDay(day, excludeIdx = -1) {
+    return (day || []).some((e, idx) => idx !== excludeIdx && isFlowerWall(P[e.id]));
+  }
   function addToDay(id, d = state.active) {
     const cur = dayOf(id);
-    if (cur >= 0) { toast(`Đã có trong Ngày ${cur + 1} rồi nha`); return; }
+    if (cur >= 0) { toast(`Đã có trong Ngày ${cur + 1} rồi nha`); return false; }
+    if (isFlowerWall(P[id]) && hasFlowerWallInDay(state.plan[d])) {
+      toast("🌸 Mỗi ngày chỉ nên ghé 1 điểm tường hoa thôi nha — hãy chọn ngày khác!");
+      return false;
+    }
     const e = { id, auto: false, manual: true };
     const b = bestInsert(state.plan[d], e);
     state.plan[d].splice(b.i, 0, e);
     if (!state.wish.includes(id)) state.wish.push(id);
     save(); renderAll(false);
     toast(`💗 Đã thêm “${shortName(P[id])}” vào Ngày ${d + 1}`);
+    return true;
   }
-  // Chọn ngày để thêm: gợi ý ngày tiện đường nhất
+  // Chọn ngày để thêm: gợi ý ngày tốn ít km đường vòng nhất (và chưa có tường hoa nếu là tường hoa)
   function pickDay(id) {
     const cur = dayOf(id);
     if (cur >= 0) { toast(`Đã có trong Ngày ${cur + 1} rồi nha`); return; }
     if (state.days === 1) return addToDay(id, 0);
-    const p = P[id];
+    const p = P[id], isFlw = isFlowerWall(p);
     let best = -1, bd = Infinity;
     state.plan.forEach((d, i) => {
-      if (!d.length) return;
-      const v = centroidDist(d.map(e => e.id), p);
+      if (isFlw && hasFlowerWallInDay(d)) return;
+      const v = d.length ? bestInsert(d, { id, auto: false }).detour : km(state.start, p);
       if (v < bd) { bd = v; best = i; }
     });
     openSheet("Thêm vào ngày nào?", state.plan.map((d, i) => {
       const t = dayTitle(d), dl = dateLabel(dayDate(i));
+      const blocked = isFlw && hasFlowerWallInDay(d);
       const tags = [t.dir, d.length + " điểm"];
-      if (i === best) tags.push("📍 tiện đường nhất");
-      return { icon: i === best ? "⭐" : "📅", label: `Ngày ${i + 1}${dl ? " · " + dl : ""}`, sub: tags.join(" · "), active: i === state.active, onClick: () => addToDay(id, i) };
-    }), shortName(p) + " sẽ tự chèn vào chỗ tiện đường nhất trong ngày");
+      if (blocked) tags.push("⚠️ đã có tường hoa");
+      else if (i === best) tags.push("📍 thuận đường nhất");
+      return { icon: blocked ? "🚫" : (i === best ? "⭐" : "📅"), label: `Ngày ${i + 1}${dl ? " · " + dl : ""}`, sub: tags.join(" · "), active: i === state.active && !blocked, onClick: () => addToDay(id, i) };
+    }), shortName(p) + " sẽ tự chèn vào vị trí ít tốn km nhất trong ngày");
   }
   function removeFromPlan(id) {
     const d = dayOf(id);
@@ -1072,6 +1245,12 @@
     if (d >= 0) toast(`Đã bỏ “${shortName(P[id])}” khỏi Ngày ${d + 1}`);
   }
   function moveEntry(fromDay, fromIdx, toDay, toIdx) {
+    const moving = state.plan[fromDay]?.[fromIdx];
+    if (!moving) return;
+    if (fromDay !== toDay && isFlowerWall(P[moving.id]) && hasFlowerWallInDay(state.plan[toDay])) {
+      toast("🌸 Mỗi ngày chỉ nên ghé 1 điểm tường hoa thôi nha!");
+      return;
+    }
     const [e] = state.plan[fromDay].splice(fromIdx, 1);
     if (toIdx == null) { const b = bestInsert(state.plan[toDay], e); toIdx = b.i; }
     if (fromDay === toDay && toIdx > fromIdx) toIdx--;
@@ -1084,7 +1263,7 @@
     Object.keys(roadCache).forEach(k => delete roadCache[k]);
     renderAll(true);
     if (state.plan.flat().length) {
-      confirmSheet("Đã đổi chỗ ở 🏨", s.name + " – xếp lại lịch cho hợp hướng đi mới nhé?", "✨ Xếp lại lịch theo chỗ ở mới", () => runAutoPlan(), false);
+      confirmSheet("Đã đổi chỗ ở 🏨", s.name + " – xếp lại lịch để tối ưu quãng đường từ chỗ ở mới nhé?", "✨ Xếp lại lịch tối ưu km", () => runAutoPlan(), false);
     } else toast("🏨 Đã đặt chỗ ở: " + s.name);
   }
   function chooseStart() {
@@ -1292,7 +1471,14 @@
   }
   function bindDay() {
     const i = state.active;
-    $("#btn-reorder") && ($("#btn-reorder").onclick = () => { state.plan[i] = orderDay(state.plan[i]); save(); renderAll(true); toast("🔀 Đã sắp lại thứ tự ít đi vòng nhất"); });
+    $("#btn-reorder") && ($("#btn-reorder").onclick = () => {
+      const beforeKm = routeKm(state.plan[i]);
+      state.plan[i] = orderDay(state.plan[i]);
+      const afterKm = routeKm(state.plan[i]);
+      save(); renderAll(true);
+      const saved = beforeKm - afterKm;
+      toast(saved > 0.3 ? `🔀 Đã tối ưu lại thứ tự · giảm ${saved.toFixed(1)} km (còn ${afterKm.toFixed(1)} km)` : `🔀 Đã tối ưu quãng đường ngắn nhất (${afterKm.toFixed(1)} km)`);
+    });
     $("#btn-clear") && ($("#btn-clear").onclick = () => confirmSheet(`Xoá toàn bộ Ngày ${i + 1}?`, `${state.plan[i].length} điểm trong ngày này sẽ bị xoá.`, "Xoá cả ngày", () => { state.plan[i] = []; save(); renderAll(true); toast("Đã xoá ngày " + (i + 1)); }));
     $("#btn-copy") && ($("#btn-copy").onclick = copyPlan);
     $$("#btn-goexplore").forEach(b => b.onclick = () => switchTab("explore"));
@@ -1650,12 +1836,19 @@
     const anchor = { lat: (prevPt.lat + nextPt.lat) / 2, lng: (prevPt.lng + nextPt.lng) / 2 };
 
     let list = PLACES.filter(p => !usedAll.has(p.id));
+    // Tuyệt đối không cho phép 2 điểm tường hoa trong cùng 1 ngày (kể cả chế độ "Tất cả chưa đi")
+    if (dayHasOtherFlower) list = list.filter(p => !isFlowerWall(p));
     if (repState.mode === "same") list = list.filter(p => matchSameRole(curP, curPhase, p, dayHasOtherFlower));
     if (nq) list = list.filter(p => norm(p.name + " " + p.desc + " " + p.addr + " " + CATEGORIES[p.cat].label).includes(nq));
+    const baseWithout = day.filter((_, idx) => idx !== repState.stopIdx);
+    const baseKm = routeKm(baseWithout);
     return list.map(p => {
       const dist = km(anchor, p);
+      const candSeq = [...baseWithout];
+      candSeq.splice(Math.min(repState.stopIdx, candSeq.length), 0, { id: p.id, auto: false, phase: curPhase });
+      const detour = Math.max(0, routeKm(candSeq) - baseKm);
       const bonus = (p.cat === curP.cat ? -1.8 : 0) + (p.pick ? -1.0 : 0) + (p.hot ? -0.6 : 0);
-      return { p, dist, score: dist + bonus };
+      return { p, dist, score: detour * 1.4 + dist * 0.4 + bonus };
     }).sort((a, b) => a.score - b.score);
   }
   function renderReplaceList() {
@@ -1697,7 +1890,11 @@
     const curDay = dayOf(newId);
     if (curDay >= 0 && !(curDay === dayIdx && state.plan[dayIdx][stopIdx]?.id === newId)) {
       toast(`Địa điểm này đã có trong Ngày ${curDay + 1} rồi`);
-      return;
+      return false;
+    }
+    if (isFlowerWall(P[newId]) && hasFlowerWallInDay(state.plan[dayIdx], stopIdx)) {
+      toast("🌸 Mỗi ngày chỉ nên ghé 1 điểm tường hoa thôi nha — hãy chọn điểm khác!");
+      return false;
     }
     const old = state.plan[dayIdx][stopIdx];
     const phase = old ? effPhase(old) : undefined;
@@ -1705,6 +1902,7 @@
     if (!state.wish.includes(newId)) state.wish.push(newId);
     save(); renderAll(false); closeReplaceModal();
     toast(`🔄 Đã đổi sang “${shortName(P[newId])}”`);
+    return true;
   }
 
   // ───────── Custom Places (thêm toạ độ mới từ MXH / ngoài app lưu riêng theo user) ─────────
@@ -1791,16 +1989,22 @@
       state.customPlaces = [...(state.customPlaces || []), p];
       syncCustomPlaces();
       if (cpTarget.replaceIdx != null) {
-        replaceStop(cpTarget.dayIdx, cpTarget.replaceIdx, p.id);
+        if (!replaceStop(cpTarget.dayIdx, cpTarget.replaceIdx, p.id)) return;
       } else {
         const d = +$("#cp-day").value || cpTarget.dayIdx || 0;
-        const entry = { id: p.id, auto: false, manual: true, phase: slot === "any" ? undefined : slot };
-        const b = bestInsert(state.plan[d], entry);
-        state.plan[d].splice(b.i, 0, entry);
-        if (!state.wish.includes(p.id)) state.wish.push(p.id);
-        state.active = d;
-        save(); renderAll(true);
-        toast(`✨ Đã thêm “${shortName(p)}” vào Ngày ${d + 1}`);
+        if (isFlowerWall(p) && hasFlowerWallInDay(state.plan[d])) {
+          if (!state.wish.includes(p.id)) state.wish.push(p.id);
+          save(); renderAll(false);
+          toast(`🌸 Đã lưu “${shortName(p)}”! Ngày ${d + 1} đã có tường hoa nên chưa tự thêm vào ngày này.`);
+        } else {
+          const entry = { id: p.id, auto: false, manual: true, phase: slot === "any" ? undefined : slot };
+          const b = bestInsert(state.plan[d], entry);
+          state.plan[d].splice(b.i, 0, entry);
+          if (!state.wish.includes(p.id)) state.wish.push(p.id);
+          state.active = d;
+          save(); renderAll(true);
+          toast(`✨ Đã thêm “${shortName(p)}” vào Ngày ${d + 1}`);
+        }
       }
       $("#custom-place-form").reset();
       $("#cp-open").value = "07:00-22:00";
@@ -1835,7 +2039,7 @@
   $("#days-minus").onclick = () => changeDays(-1);
   $("#days-plus").onclick = () => changeDays(1);
   $("#btn-autoplan").onclick = () => {
-    if (state.plan.flat().length) confirmSheet("Xếp lại toàn bộ lịch trình?", "Các điểm bạn tự thêm vẫn được giữ, app chỉ chia lại theo từng hướng đi cho đỡ vòng vèo.", "✨ Xếp lại ngay", () => runAutoPlan(true), false);
+    if (state.plan.flat().length) confirmSheet("Xếp lại toàn bộ lịch trình?", "Các điểm bạn tự thêm vẫn được giữ, app sẽ gom cụm & sắp thứ tự tối ưu theo tổng quãng đường (km) ngắn nhất.", "✨ Xếp lại tối ưu km", () => runAutoPlan(true), false);
     else runAutoPlan(true);
   };
   $("#btn-setup").onclick = openWelcome;
