@@ -1336,6 +1336,38 @@ window.PLACE_IMAGES = {
       "images/places/nha-hang-do-an/tiem-com-hoi-no/3.jpg"
     ]
   },
+  "thon-13": {
+    "src": "images/places/tham-quan-vuon-hoa/thon-13/1.jpg",
+    "images": [
+      "images/places/tham-quan-vuon-hoa/thon-13/1.jpg",
+      "images/places/tham-quan-vuon-hoa/thon-13/2.jpg",
+      "images/places/tham-quan-vuon-hoa/thon-13/3.jpg"
+    ]
+  },
+  "dapa-hill": {
+    "src": "images/places/tham-quan-vuon-hoa/dapa-hill/1.jpg",
+    "images": [
+      "images/places/tham-quan-vuon-hoa/dapa-hill/1.jpg",
+      "images/places/tham-quan-vuon-hoa/dapa-hill/2.jpg",
+      "images/places/tham-quan-vuon-hoa/dapa-hill/3.jpg"
+    ]
+  },
+  "cao-nguyen-hoa": {
+    "src": "images/places/tham-quan-vuon-hoa/cao-nguyen-hoa/1.jpg",
+    "images": [
+      "images/places/tham-quan-vuon-hoa/cao-nguyen-hoa/1.jpg",
+      "images/places/tham-quan-vuon-hoa/cao-nguyen-hoa/2.jpg",
+      "images/places/tham-quan-vuon-hoa/cao-nguyen-hoa/3.jpg"
+    ]
+  },
+  "dalat-milk-farm": {
+    "src": "images/places/tham-quan-vuon-hoa/dalat-milk-farm/1.jpg",
+    "images": [
+      "images/places/tham-quan-vuon-hoa/dalat-milk-farm/1.jpg",
+      "images/places/tham-quan-vuon-hoa/dalat-milk-farm/2.jpg",
+      "images/places/tham-quan-vuon-hoa/dalat-milk-farm/3.jpg"
+    ]
+  },
   "tuong-vang-coi-xay-gio": {
     "src": "images/places/tuong-hoa/tuong-vang-coi-xay-gio/1.jpg",
     "images": [
