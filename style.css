@@ -173,6 +173,13 @@ input, select, textarea { font-family: inherit; font-size: 16px; color: var(--in
 .sync-pill { font-size: 11px; font-weight: 700; color: var(--pink-d); white-space: nowrap; }
 .top-actions { display: flex; gap: 8px; align-items: center; }
 .chip-btn { border-radius: 999px; background: #fff; border-color: var(--line2); }
+.moto-ic { display: inline-block; transform: scaleX(-1); animation: motoScoot 1.6s ease-in-out infinite; }
+@keyframes motoScoot {
+  0%, 100% { transform: scaleX(-1) translate(0, 0) rotate(0deg); }
+  25% { transform: scaleX(-1) translate(-1.5px, -1px) rotate(2deg); }
+  50% { transform: scaleX(-1) translate(-3px, 0) rotate(0deg); }
+  75% { transform: scaleX(-1) translate(-1.5px, -1px) rotate(-1.5deg); }
+}
 .user-pill {
   display: inline-flex; align-items: center; gap: 7px; border: 1.5px solid var(--line2); background: #fff;
   border-radius: 999px; padding: 3px; min-height: 38px; font-weight: 700; font-size: 13px;

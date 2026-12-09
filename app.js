@@ -1105,7 +1105,7 @@
       <div class="mc-actions">
         ${d >= 0
           ? `<span class="in-plan-pill grow">✅ Đã có trong Ngày ${d + 1}</span><button class="btn ghost" data-act="remove" data-id="${p.id}">Bỏ</button>`
-          : `<button class="btn primary grow" data-act="add" data-id="${p.id}">✨ Thêm vào lịch</button>`}
+          : `<button class="btn primary grow" data-act="add" data-id="${p.id}">➕ Thêm vào lịch</button>`}
         <button class="icon-lbl ${wished ? "on" : ""}" data-act="wish" data-id="${p.id}"><span>${wished ? "💖" : "🤍"}</span><small>${wished ? "Đã thích" : "Thích"}</small></button>
         <a class="icon-lbl" target="_blank" rel="noopener" href="${gDir(p)}"><span>🧭</span><small>Đường đi</small></a>
       </div>`;
@@ -1401,9 +1401,9 @@
     if (day.length) {
       html += `<div class="day-tools">
         <a class="tool" target="_blank" rel="noopener" href="${gDay(day)}"><span class="tool-ic" style="--ic-bg:#FFE6F0">🗺️</span>Dẫn cả ngày</a>
-        <button class="tool" id="btn-reorder"><span class="tool-ic" style="--ic-bg:#EFE8FF">🪄</span>Tối ưu</button>
-        <button class="tool" id="btn-copy"><span class="tool-ic" style="--ic-bg:#E6F4FF">💌</span>Gửi bạn bè</button>
-        <button class="tool" id="btn-clear"><span class="tool-ic" style="--ic-bg:#FFF0E5">🧺</span>Xoá ngày</button>
+        <button class="tool" id="btn-reorder"><span class="tool-ic" style="--ic-bg:#EFE8FF">🔀</span>Tối ưu</button>
+        <button class="tool" id="btn-copy"><span class="tool-ic" style="--ic-bg:#E6F4FF">📤</span>Gửi bạn bè</button>
+        <button class="tool" id="btn-clear"><span class="tool-ic" style="--ic-bg:#FFF0E5">🗑️</span>Xoá ngày</button>
       </div>`;
     }
     if (nextStop) {
@@ -1425,10 +1425,10 @@
         <b>Ngày ${i + 1} còn trống nè</b>
         <p>Chọn vài chỗ bạn thích, app sẽ tự xếp theo cung đường cho đỡ chạy vòng.</p>
         <div class="plan-add-row">
-          <button class="btn primary" id="btn-goexplore">✨ Chọn từ kho</button>
-          <button class="btn" id="btn-add-custom">🌸 Thêm điểm mới</button>
+          <button class="btn primary" id="btn-goexplore">🧭 Chọn từ kho</button>
+          <button class="btn" id="btn-add-custom">➕ Thêm điểm mới</button>
         </div>
-        <div style="margin-top:8px"><button class="btn ghost block" id="btn-auto2">🪄 Tự xếp lịch</button></div>
+        <div style="margin-top:8px"><button class="btn ghost block" id="btn-auto2">✨ Tự xếp lịch</button></div>
       </div>`;
     } else {
       html += `<ol class="timeline">
@@ -1459,18 +1459,18 @@
           </div>
           <div class="ctrls">
             <button class="ctl ${s.e.done ? "on" : ""}" data-done="${k}">${s.e.done ? `↩️ Chưa đến` : `✅ Đã đến`}</button>
-            <button class="ctl swap" data-replace="${k}" title="Đổi quán / địa điểm khác không trùng ngày khác">🎀 Đổi</button>
+            <button class="ctl swap" data-replace="${k}" title="Đổi quán / địa điểm khác không trùng ngày khác">🔄 Đổi</button>
             <a class="ctl" target="_blank" rel="noopener" href="${gDir(p, prev)}">🧭 Đường</a>
             <button class="ctl more" data-more="${k}" aria-label="Tuỳ chọn khác">${ic("MoreHorizontal", 15) || "•••"}</button>
           </div>
         </li>`;
       });
       html += `<li class="leg"><span class="leg-pill">🛵 ${tl.backKm.toFixed(1)} km · ~${tl.backMin} phút</span></li>
-        <li class="stop start-stop"><div class="stop-main"><div class="num home">🌷</div><div class="body">
+        <li class="stop start-stop"><div class="stop-main"><div class="num home">🏁</div><div class="body">
           <div class="time">~${fmt(tl.endAt)} · Về nghỉ</div><div class="title">${esc(state.start.name)}</div></div></div></li></ol>
         <div class="plan-add-row">
-          <button class="btn add-more" id="btn-goexplore">✨ Chọn từ kho</button>
-          <button class="btn add-more" id="btn-add-custom">🌸 Thêm điểm mới</button>
+          <button class="btn add-more" id="btn-goexplore">🧭 Chọn từ kho</button>
+          <button class="btn add-more" id="btn-add-custom">➕ Thêm điểm mới</button>
         </div>`;
     }
     $("#day-view").innerHTML = html;
@@ -1605,10 +1605,10 @@
           <button type="button" class="link more-btn" data-expand>Xem thêm ▾</button>
           <div class="actions">
             ${d >= 0 ? `<span class="in-plan-pill grow">✅ Đã có trong Ngày ${d + 1}</span><button class="btn small ghost" data-act="remove" data-id="${p.id}">Bỏ</button>` :
-              `<button class="btn primary grow" data-act="add" data-id="${p.id}">✨ Thêm vào lịch</button>`}
+              `<button class="btn primary grow" data-act="add" data-id="${p.id}">➕ Thêm vào lịch</button>`}
             <button class="icon-lbl" data-act="focus" data-id="${p.id}"><span>🗺️</span><small>Bản đồ</small></button>
             <a class="icon-lbl" target="_blank" rel="noopener" href="${gSearch(p)}"><span>📍</span><small>G.Maps</small></a>
-            ${p.link ? `<a class="icon-lbl" target="_blank" rel="noopener" href="${esc(p.link)}"><span>🎀</span><small>Bài MXH</small></a>` : ""}
+            ${p.link ? `<a class="icon-lbl" target="_blank" rel="noopener" href="${esc(p.link)}"><span>🔗</span><small>Bài MXH</small></a>` : ""}
           </div>
         </div></article>`;
     }).join("") || `<div class="empty"><div class="empty-ic">🔍</div><b>Không tìm thấy chỗ nào</b><p>${wishOnly ? "Bạn chưa thả tim địa điểm nào – bấm ♡ trên ảnh để lưu nha." : "Thử bỏ bớt bộ lọc hoặc gõ từ khoá khác xem."}</p></div>`;
