@@ -1328,6 +1328,14 @@ window.PLACE_IMAGES = {
       "images/places/cafe-hot/tiem-tra-phung/3.jpg"
     ]
   },
+  "tiem-com-hoi-no": {
+    "src": "images/places/nha-hang-do-an/tiem-com-hoi-no/1.jpg",
+    "images": [
+      "images/places/nha-hang-do-an/tiem-com-hoi-no/1.jpg",
+      "images/places/nha-hang-do-an/tiem-com-hoi-no/2.jpg",
+      "images/places/nha-hang-do-an/tiem-com-hoi-no/3.jpg"
+    ]
+  },
   "tuong-vang-coi-xay-gio": {
     "src": "images/places/tuong-hoa/tuong-vang-coi-xay-gio/1.jpg",
     "images": [

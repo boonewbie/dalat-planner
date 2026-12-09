@@ -810,6 +810,11 @@ window.PLACES = [
     desc: "Nhà hàng nướng sân vườn rộng rãi có hệ thống hút khói tại bàn không ám mùi áo khoác, menu hơn 60 món bò Mỹ – bò Úc – hải sản tươi.",
     tip: "Mở từ 11:00 trưa tới 23:00 đêm, đi trưa hay tối đều tiện." },
 
+  { id: "tiem-com-hoi-no", name: "Tiệm Cơm Hồi Nớ", cat: "an", slot: "lunch", lat: 11.93739, lng: 108.44739,
+    addr: "3B/4 Trần Hưng Đạo, P.10 (gần vòng xoay Kim Cúc)", gmap: "Tiệm Cơm Hồi Nớ, 3B, 4 Trần Hưng Đạo, Đà Lạt", open: "09:30-16:00", stay: 55, price: "55–100k/người",
+    hot: true, pick: true, season: "4.5★ Google Maps (2.783) · Cơm nhà",
+    desc: "Tiệm cơm nhà ngôi nhà gỗ xanh mint nổi tiếng ngay gần vòng xoay Kim Cúc: mâm cơm phần đổi món mỗi ngày gồm cá kho tộ, thịt luộc/rang, rau trộn & canh nóng chuẩn vị mẹ nấu.",
+    tip: "Tiệm chỉ có 1 địa chỉ duy nhất tại 3B/4 Trần Hưng Đạo (không chi nhánh), mở 09:30–16:00 và khá đông tầm 11:30–13:00." },
   { id: "com-nha-linh", name: "Cơm Nhà Linh (Quán Cơm Linh)", cat: "an", slot: "lunch", lat: 11.94412, lng: 108.46362,
     addr: "11/1 Hùng Vương, P.10 (và CN 17B Trần Hưng Đạo)", open: "10:30-20:00", stay: 60, price: "100–180k/người",
     hot: true, pick: true, season: "4.8★ Google Maps · Cơm nhà",

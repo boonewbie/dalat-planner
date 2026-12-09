@@ -8,14 +8,14 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <title>Đà Lạt Đi Đâu – Lên lịch trình theo cung đường</title>
   <meta name="description" content="Lập lịch trình Đà Lạt theo từng hướng: săn mây, ăn món hot TikTok, cafe view đẹp, check-in tường hoa – lưu riêng từng tài khoản." />
-  <meta name="theme-color" content="#0D9488" />
+  <meta name="theme-color" content="#FF5E94" />
   <link rel="icon" type="image/png" href="images/logo.png?v=20261204s" />
   <link rel="apple-touch-icon" href="images/logo.png?v=20261204s" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <link rel="stylesheet" href="style.css?v=20261204p" />
+  <link rel="stylesheet" href="style.css?v=20261209v" />
 </head>
 <body>
   <!-- Đăng nhập / Đăng ký -->
@@ -168,7 +168,7 @@
       <span class="brand-txt"><b>Đà Lạt Đi Đâu</b><small id="sync-status" class="sync-pill">Đã lưu</small></span>
     </div>
     <div class="top-actions">
-      <button id="btn-setup" class="btn small chip-btn" title="Thiết lập chuyến đi"><i data-lucide="sliders-horizontal" class="lucide-ic"></i> <span>Chuyến đi</span></button>
+      <button id="btn-setup" class="btn small chip-btn" title="Thiết lập chuyến đi"><span aria-hidden="true">🎒</span> <span>Chuyến đi</span></button>
       <button id="btn-account" class="user-pill" title="Tài khoản">
         <span id="top-avatar" class="avatar">K</span>
         <span id="top-user" class="hide-sm">Khách</span>
@@ -179,18 +179,46 @@
   <main class="layout">
     <aside class="panel">
       <nav class="tabs" aria-label="Điều hướng chính">
-        <button class="tab active" data-tab="plan"><span class="tab-ic"><i data-lucide="calendar-days"></i></span><span class="tab-lbl">Lịch trình</span></button>
-        <button class="tab" data-tab="explore"><span class="tab-ic"><i data-lucide="compass"></i></span><span class="tab-lbl">Khám phá</span></button>
-        <button class="tab show-mobile" data-tab="map"><span class="tab-ic"><i data-lucide="map"></i></span><span class="tab-lbl">Bản đồ</span></button>
+        <button class="tab active" data-tab="plan"><span class="tab-ic">🗓️</span><span class="tab-lbl">Lịch trình</span></button>
+        <button class="tab" data-tab="explore"><span class="tab-ic">🧭</span><span class="tab-lbl">Khám phá</span></button>
+        <button class="tab show-mobile" data-tab="map"><span class="tab-ic">🗺️</span><span class="tab-lbl">Bản đồ</span></button>
       </nav>
 
       <!-- TAB LỊCH TRÌNH -->
       <section id="tab-plan" class="tab-body active">
+        <div class="dalat-hero">
+          <div class="dalat-hero-cover">
+            <span class="dalat-hero-badge">☁️ Đà Lạt Chill &amp; Đáng Yêu</span>
+            <div class="dalat-hero-title">
+              <b>Xứ sở sương mù &amp; hoa anh đào</b>
+              <small>Chạm ảnh bên dưới để xem ngay trên bản đồ nè ✨</small>
+            </div>
+          </div>
+          <div class="scenic-strip" aria-label="Cảnh đẹp nổi bật Đà Lạt">
+            <button type="button" class="scenic-chip" data-focus-place="cau-dat" title="Săn mây Cầu Đất">
+              <div class="scenic-chip-img" style="background-image:url('images/places/san-may/cau-dat/1.jpg')"></div>
+              <span>☁️ Săn mây</span>
+            </button>
+            <button type="button" class="scenic-chip" data-focus-place="quang-truong-lam-vien" title="Quảng trường Lâm Viên">
+              <div class="scenic-chip-img" style="background-image:url('images/places/tham-quan-vuon-hoa/quang-truong-lam-vien/1.jpg')"></div>
+              <span>🌻 Quảng trường</span>
+            </button>
+            <button type="button" class="scenic-chip" data-focus-place="mai-anh-dao-co-giang" title="Tường hoa Mai Anh Đào">
+              <div class="scenic-chip-img" style="background-image:url('images/places/tuong-hoa/mai-anh-dao-co-giang/1.jpg')"></div>
+              <span>🌸 Anh đào</span>
+            </button>
+            <button type="button" class="scenic-chip" data-focus-place="ho-xuan-huong" title="Hồ Xuân Hương">
+              <div class="scenic-chip-img" style="background-image:url('images/places/thien-nhien-ho-thac/ho-xuan-huong/1.jpg')"></div>
+              <span>🦢 Hồ Xuân Hương</span>
+            </button>
+          </div>
+        </div>
+
         <div class="trip-card">
           <button type="button" id="btn-start-change" class="trip-start">
-            <span class="ts-ic"><i data-lucide="hotel"></i></span>
+            <span class="ts-ic">🏡</span>
             <span class="ts-txt"><small>Xuất phát mỗi ngày từ</small><b id="start-name">—</b></span>
-            <span class="ts-edit">Đổi</span>
+            <span class="ts-edit">Đổi 🎀</span>
           </button>
           <div class="trip-row">
             <div class="days-inline" aria-label="Số ngày">
@@ -198,13 +226,13 @@
               <span><b id="days-val">3</b> ngày</span>
               <button type="button" id="days-plus" class="mini" aria-label="Thêm 1 ngày">+</button>
             </div>
-            <button id="btn-autoplan" class="btn primary grow"><i data-lucide="sparkles"></i> Tự xếp lịch</button>
+            <button id="btn-autoplan" class="btn primary grow">✨ Tự xếp lịch</button>
           </div>
           <div id="plan-vibes" class="vibe-strip" aria-label="Chọn phong cách lịch trình"></div>
         </div>
 
         <details class="presets-box">
-          <summary><span><i data-lucide="route" class="lucide-ic"></i> <b>Cung đường mẫu</b> <span class="muted small">– nạp nhanh 1 ngày</span></span></summary>
+          <summary><span>🗺️ <b>Cung đường mẫu</b> <span class="muted small">– nạp nhanh 1 ngày</span></span></summary>
           <div id="route-presets" class="presets-list"></div>
         </details>
 
@@ -214,7 +242,12 @@
 
       <!-- TAB KHÁM PHÁ -->
       <section id="tab-explore" class="tab-body">
-        <div class="section-head"><h3>Đang hot trên MXH</h3><span class="muted small">vuốt ngang →</span></div>
+        <div class="explore-hero">
+          <span class="eh-pill">🌻 Quảng trường Lâm Viên · 170+ điểm</span>
+          <b>Kho toạ độ chill Đà Lạt ✨</b>
+          <small>Săn mây · Tường hoa · Cafe hoàng hôn · Món ngon địa phương</small>
+        </div>
+        <div class="section-head"><h3>✨ Đang hot trên MXH</h3><span class="muted small">vuốt ngang →</span></div>
         <div id="trend-cards" class="trend-carousel"></div>
 
         <div class="filters">
@@ -353,9 +386,9 @@
   <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js?v=20261204d"></script>
-  <script src="data.js?v=20261209u"></script>
-  <script src="images/places/manifest.js?v=20261209u"></script>
+  <script src="data.js?v=20261209w"></script>
+  <script src="images/places/manifest.js?v=20261209w"></script>
   <script src="auth.js?v=20261204d"></script>
-  <script src="app.js?v=20261209u"></script>
+  <script src="app.js?v=20261209v"></script>
 </body>
 </html>

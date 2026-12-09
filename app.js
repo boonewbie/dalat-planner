@@ -929,11 +929,19 @@
   }
 
 
-  // ───────── Theme colours (Ocean Teal · Coral Sunset · Sky Blue) ─────────
-  const CAT_COLORS = { may: "#0284C7", tuonghoa: "#FF5A5F", checkin: "#7C3AED", cafe: "#D97706", an: "#EA580C", nuong: "#E11D48", thiennhien: "#059669", dem: "#4F46E5", dacsan: "#DB2777", bar: "#9333EA" };
+  // ───────── Theme colours (Sakura Berry · Lavender · Peach Pastel) ─────────
+  const CAT_COLORS = { may: "#3B9EFF", tuonghoa: "#FF5E94", checkin: "#8B6BFF", cafe: "#FF8A5B", an: "#F59E0B", nuong: "#FF4E7A", thiennhien: "#16B885", dem: "#7B61FF", dacsan: "#EC4899", bar: "#A855F7" };
   Object.entries(CAT_COLORS).forEach(([k, v]) => { if (CATEGORIES[k]) CATEGORIES[k].color = v; });
-  const DAY_GRADS = [["#0D9488", "#0284C7"], ["#0284C7", "#6366F1"], ["#FF5A5F", "#F59E0B"], ["#059669", "#0D9488"], ["#4F46E5", "#0EA5E9"], ["#E11D48", "#FB7185"], ["#D97706", "#FBBF24"]];
+  const DAY_GRADS = [["#FF5E94", "#9D7BFF"], ["#FF8A5B", "#FF5E94"], ["#7B61FF", "#4DA8FF"], ["#16B885", "#3B9EFF"], ["#EC4899", "#F472B6"], ["#8B6BFF", "#EC4899"], ["#F59E0B", "#FF5E94"]];
   const DAY_COLORS = DAY_GRADS.map(g => g[0]);
+  const DAY_BACKDROPS = [
+    "images/places/san-may/cau-dat/1.jpg",
+    "images/places/tham-quan-vuon-hoa/quang-truong-lam-vien/1.jpg",
+    "images/places/tuong-hoa/mai-anh-dao-co-giang/1.jpg",
+    "images/places/thien-nhien-ho-thac/ho-xuan-huong/1.jpg",
+    "images/cloud.jpg",
+    "images/places/thien-nhien-ho-thac/suoi-tia/1.jpg"
+  ];
   function ic(name, size = 15, cls = "") {
     const Lc = window.lucide;
     const data = Lc?.icons?.[name] || Lc?.[name];
@@ -1086,20 +1094,20 @@
     el.innerHTML = `
       <button type="button" class="mc-close" aria-label="Đóng">${ic("X", 15) || "✕"}</button>
       <div class="mc-row">
-        <div class="mc-img" data-gal="${p.id}" style="${imgStyle(p)}">${imgOf(p) ? "" : c.emoji}${imgs.length > 1 ? `<span>${ic("Camera", 11)} ${imgs.length}</span>` : ""}</div>
+        <div class="mc-img" data-gal="${p.id}" style="${imgStyle(p)}">${imgOf(p) ? "" : c.emoji}${imgs.length > 1 ? `<span>📷 ${imgs.length}</span>` : ""}</div>
         <div class="mc-info">
-          <div class="mc-tags"><span class="tag" style="--c:${c.color}">${c.emoji} ${esc(c.label.split(" & ")[0].split(",")[0])}</span>${p.hot ? `<span class="tag hot">${ic("Flame", 11)} Hot</span>` : ""}</div>
+          <div class="mc-tags"><span class="tag" style="--c:${c.color}">${c.emoji} ${esc(c.label.split(" & ")[0].split(",")[0])}</span>${p.hot ? `<span class="tag hot">🔥 Hot</span>` : ""}</div>
           <h4>${esc(p.name)}</h4>
-          <div class="mc-meta">${ic("Clock", 12)} ${p.open} · ${esc(p.price)}</div>
+          <div class="mc-meta">🕒 ${p.open} · ${esc(p.price)}</div>
         </div>
       </div>
       <p class="mc-desc">${esc(p.desc)}</p>
       <div class="mc-actions">
         ${d >= 0
-          ? `<span class="in-plan-pill grow">${ic("Check", 13)} Đã có trong Ngày ${d + 1}</span><button class="btn ghost" data-act="remove" data-id="${p.id}">Bỏ</button>`
-          : `<button class="btn primary grow" data-act="add" data-id="${p.id}">${ic("Plus", 15)} Thêm vào lịch</button>`}
-        <button class="icon-lbl ${wished ? "on" : ""}" data-act="wish" data-id="${p.id}"><span>${ic("Heart", 17)}</span><small>${wished ? "Đã thích" : "Thích"}</small></button>
-        <a class="icon-lbl" target="_blank" rel="noopener" href="${gDir(p)}"><span>${ic("Navigation", 17)}</span><small>Đường đi</small></a>
+          ? `<span class="in-plan-pill grow">✅ Đã có trong Ngày ${d + 1}</span><button class="btn ghost" data-act="remove" data-id="${p.id}">Bỏ</button>`
+          : `<button class="btn primary grow" data-act="add" data-id="${p.id}">✨ Thêm vào lịch</button>`}
+        <button class="icon-lbl ${wished ? "on" : ""}" data-act="wish" data-id="${p.id}"><span>${wished ? "💖" : "🤍"}</span><small>${wished ? "Đã thích" : "Thích"}</small></button>
+        <a class="icon-lbl" target="_blank" rel="noopener" href="${gDir(p)}"><span>🧭</span><small>Đường đi</small></a>
       </div>`;
     el.classList.remove("hidden");
     document.body.classList.add("card-open");
@@ -1134,7 +1142,7 @@
       placeLayer.addLayer(markers[p.id]);
     });
     const S = state.start;
-    startMarker = L.marker([S.lat, S.lng], { icon: L.divIcon({ className: "", iconSize: [36, 36], iconAnchor: [18, 18], html: `<div class="marker-start">${ic("Hotel", 16) || "🏨"}</div>` }), zIndexOffset: 1000 });
+    startMarker = L.marker([S.lat, S.lng], { icon: L.divIcon({ className: "", iconSize: [36, 36], iconAnchor: [18, 18], html: `<div class="marker-start">🏡</div>` }), zIndexOffset: 1000 });
     startMarker.on("click", chooseStart);
     dayLayer.addLayer(startMarker);
     const color = DAY_COLORS[state.active % DAY_COLORS.length];
@@ -1371,7 +1379,7 @@
     const nextStop = nextIdx >= 0 ? tl.stops[nextIdx] : null;
     const prevOfNext = nextIdx > 0 ? tl.stops[nextIdx - 1].p : (me || state.start);
     const dl = dateLabel(dayDate(i));
-    let html = `<div class="day-head" style="--g1:${g1};--g2:${g2}">
+    let html = `<div class="day-head" style="--g1:${g1};--g2:${g2};--bg-img:url('${DAY_BACKDROPS[i % DAY_BACKDROPS.length]}')">
       <div class="day-head-top">
         <div style="min-width:0">
           <div class="dh-kicker">Ngày ${i + 1}${dl ? " · " + dl : ""}${day.length ? ` · ⏰ ${fmt(tl.departAt)} → ${fmt(tl.endAt)}` : ""}</div>
@@ -1392,10 +1400,10 @@
     </div>`;
     if (day.length) {
       html += `<div class="day-tools">
-        <a class="tool" target="_blank" rel="noopener" href="${gDay(day)}"><span>${ic("Map", 17)}</span>Dẫn cả ngày</a>
-        <button class="tool" id="btn-reorder"><span>${ic("Shuffle", 17)}</span>Tối ưu</button>
-        <button class="tool" id="btn-copy"><span>${ic("Share2", 17)}</span>Gửi bạn bè</button>
-        <button class="tool" id="btn-clear"><span>${ic("Trash2", 17)}</span>Xoá ngày</button>
+        <a class="tool" target="_blank" rel="noopener" href="${gDay(day)}"><span class="tool-ic" style="--ic-bg:#FFE6F0">🗺️</span>Dẫn cả ngày</a>
+        <button class="tool" id="btn-reorder"><span class="tool-ic" style="--ic-bg:#EFE8FF">🪄</span>Tối ưu</button>
+        <button class="tool" id="btn-copy"><span class="tool-ic" style="--ic-bg:#E6F4FF">💌</span>Gửi bạn bè</button>
+        <button class="tool" id="btn-clear"><span class="tool-ic" style="--ic-bg:#FFF0E5">🧺</span>Xoá ngày</button>
       </div>`;
     }
     if (nextStop) {
@@ -1406,8 +1414,8 @@
           <b>${CATEGORIES[nextStop.p.cat].emoji} ${esc(nextStop.p.name)}</b>
         </div>
         <div class="nb-actions">
-          <a class="btn small primary" target="_blank" rel="noopener" href="${gDir(nextStop.p, prevOfNext)}">${ic("Navigation", 14)} Đi ngay</a>
-          <button class="btn small" data-done="${nextIdx}">${ic("Check", 14)} Đã đến</button>
+          <a class="btn small primary" target="_blank" rel="noopener" href="${gDir(nextStop.p, prevOfNext)}">🧭 Đi ngay</a>
+          <button class="btn small" data-done="${nextIdx}">✅ Đã đến</button>
         </div>
       </div>`;
     }
@@ -1418,15 +1426,15 @@
         <p>Chọn vài chỗ bạn thích, app sẽ tự xếp theo cung đường cho đỡ chạy vòng.</p>
         <div class="plan-add-row">
           <button class="btn primary" id="btn-goexplore">✨ Chọn từ kho</button>
-          <button class="btn" id="btn-add-custom">➕ Thêm điểm mới</button>
+          <button class="btn" id="btn-add-custom">🌸 Thêm điểm mới</button>
         </div>
         <div style="margin-top:8px"><button class="btn ghost block" id="btn-auto2">🪄 Tự xếp lịch</button></div>
       </div>`;
     } else {
       html += `<ol class="timeline">
-        <li class="stop start-stop"><div class="stop-main"><div class="num home">${ic("Hotel", 15) || "🏨"}</div><div class="body">
+        <li class="stop start-stop"><div class="stop-main"><div class="num home">🏡</div><div class="body">
           <div class="time">${fmt(tl.departAt)} · Xuất phát</div><div class="title">${esc(state.start.name)}</div>
-          ${hasSun ? `<div class="meta">${ic("AlarmClock", 12)} Báo thức sớm, áo ấm, đổ đầy xăng nha!</div>` : ""}</div></div></li>`;
+          ${hasSun ? `<div class="meta">⏰ Báo thức sớm, áo ấm, đổ đầy xăng nha!</div>` : ""}</div></div></li>`;
       let lastGroup = null;
       tl.stops.forEach((s, k) => {
         const p = s.p, c = CATEGORIES[p.cat], imgs = imgsOf(p);
@@ -1436,33 +1444,33 @@
           html += `<li class="phase-sep"><span>${PHASE_META[grp]}</span></li>`;
           lastGroup = grp;
         }
-        html += `<li class="leg"><span class="leg-pill">${ic("Car", 13)} ${s.legKm.toFixed(1)} km · ~${s.legMin} phút</span>${s.wait > 40 ? `<span class="free">${ic("Coffee", 12)} rảnh ~${Math.round(s.wait / 60 * 10) / 10}h</span>` : ""}</li>`;
+        html += `<li class="leg"><span class="leg-pill">🛵 ${s.legKm.toFixed(1)} km · ~${s.legMin} phút</span>${s.wait > 40 ? `<span class="free">☕ rảnh ~${Math.round(s.wait / 60 * 10) / 10}h</span>` : ""}</li>`;
         html += `<li class="stop ${s.e.done ? "visited" : ""}" style="--i:${Math.min(k, 8)};--c:${color}" draggable="true" data-idx="${k}">
           <div class="stop-main">
-            <div class="num">${s.e.done ? ic("Check", 14) : k + 1}</div>
-            <div class="thumb" data-gal="${p.id}" style="${imgStyle(p)}">${imgs.length > 1 ? `<span class="thumb-cnt">${ic("Camera", 10)} ${imgs.length}</span>` : ""}</div>
+            <div class="num">${s.e.done ? "✅" : k + 1}</div>
+            <div class="thumb" data-gal="${p.id}" style="${imgStyle(p)}">${imgs.length > 1 ? `<span class="thumb-cnt">📷 ${imgs.length}</span>` : ""}</div>
             <div class="body">
               <div class="time">${fmt(s.begin)} – ${fmt(s.end)} · ${(SLOTS[s.phase] || SLOTS[effSlot(p)]).label}</div>
               <div class="title" data-focus="${p.id}">${c.emoji} ${esc(p.name)}</div>
               <div class="meta">${esc(p.price)}</div>
-              ${p.hot || s.e.auto || s.warn.length ? `<div class="badges">${p.hot ? `<span class="badge">${ic("Flame", 11)} Hot</span>` : ""}${s.e.auto ? `<span class="badge suggest">${ic("Sparkles", 11)} Gợi ý tiện đường</span>` : ""}${s.warn.map(w => `<span class="badge warn">${ic("AlertTriangle", 11)} ${esc(w)}</span>`).join("")}</div>` : ""}
+              ${p.hot || s.e.auto || s.warn.length ? `<div class="badges">${p.hot ? `<span class="badge">🔥 Hot</span>` : ""}${s.e.auto ? `<span class="badge suggest">✨ Gợi ý tiện đường</span>` : ""}${s.warn.map(w => `<span class="badge warn">⚠️ ${esc(w)}</span>`).join("")}</div>` : ""}
             </div>
             <span class="handle" title="Kéo để đổi thứ tự">${ic("GripVertical", 16) || "⠿"}</span>
           </div>
           <div class="ctrls">
-            <button class="ctl ${s.e.done ? "on" : ""}" data-done="${k}">${s.e.done ? `${ic("RotateCcw", 13)} Chưa đến` : `${ic("Check", 13)} Đã đến`}</button>
-            <button class="ctl swap" data-replace="${k}" title="Đổi quán / địa điểm khác không trùng ngày khác">${ic("RefreshCw", 13)} Đổi</button>
-            <a class="ctl" target="_blank" rel="noopener" href="${gDir(p, prev)}">${ic("Navigation", 13)} Đường</a>
+            <button class="ctl ${s.e.done ? "on" : ""}" data-done="${k}">${s.e.done ? `↩️ Chưa đến` : `✅ Đã đến`}</button>
+            <button class="ctl swap" data-replace="${k}" title="Đổi quán / địa điểm khác không trùng ngày khác">🎀 Đổi</button>
+            <a class="ctl" target="_blank" rel="noopener" href="${gDir(p, prev)}">🧭 Đường</a>
             <button class="ctl more" data-more="${k}" aria-label="Tuỳ chọn khác">${ic("MoreHorizontal", 15) || "•••"}</button>
           </div>
         </li>`;
       });
-      html += `<li class="leg"><span class="leg-pill">${ic("Car", 13)} ${tl.backKm.toFixed(1)} km · ~${tl.backMin} phút</span></li>
-        <li class="stop start-stop"><div class="stop-main"><div class="num home">${ic("Flag", 15) || "🏁"}</div><div class="body">
+      html += `<li class="leg"><span class="leg-pill">🛵 ${tl.backKm.toFixed(1)} km · ~${tl.backMin} phút</span></li>
+        <li class="stop start-stop"><div class="stop-main"><div class="num home">🌷</div><div class="body">
           <div class="time">~${fmt(tl.endAt)} · Về nghỉ</div><div class="title">${esc(state.start.name)}</div></div></div></li></ol>
         <div class="plan-add-row">
-          <button class="btn add-more" id="btn-goexplore">${ic("Compass", 15)} Chọn từ kho</button>
-          <button class="btn add-more" id="btn-add-custom">${ic("PlusCircle", 15)} Thêm điểm mới</button>
+          <button class="btn add-more" id="btn-goexplore">✨ Chọn từ kho</button>
+          <button class="btn add-more" id="btn-add-custom">🌸 Thêm điểm mới</button>
         </div>`;
     }
     $("#day-view").innerHTML = html;
@@ -1586,7 +1594,7 @@
         </div>
         <div class="content">
           <h3>${esc(p.name)}</h3>
-          <div class="meta-line"><span>${ic("Car", 13)} ${dist.toFixed(1)} km</span><span>${ic("Clock", 13)} ${p.open}</span><span>${ic("Wallet", 13)} ${esc(p.price)}</span></div>
+          <div class="meta-line"><span>🛵 ${dist.toFixed(1)} km</span><span>🕒 ${p.open}</span><span>🏷️ ${esc(p.price)}</span></div>
           ${p.season ? `<div class="season">🌸 ${esc(p.season)}</div>` : ""}
           <p class="desc">${esc(p.desc)}</p>
           <div class="more hidden">
@@ -1596,11 +1604,11 @@
           </div>
           <button type="button" class="link more-btn" data-expand>Xem thêm ▾</button>
           <div class="actions">
-            ${d >= 0 ? `<span class="in-plan-pill grow">${ic("Check", 13)} Đã có trong Ngày ${d + 1}</span><button class="btn small ghost" data-act="remove" data-id="${p.id}">Bỏ</button>` :
-              `<button class="btn primary grow" data-act="add" data-id="${p.id}">${ic("Plus", 15)} Thêm vào lịch</button>`}
-            <button class="icon-lbl" data-act="focus" data-id="${p.id}"><span>${ic("Map", 16)}</span><small>Bản đồ</small></button>
-            <a class="icon-lbl" target="_blank" rel="noopener" href="${gSearch(p)}"><span>${ic("MapPin", 16)}</span><small>G.Maps</small></a>
-            ${p.link ? `<a class="icon-lbl" target="_blank" rel="noopener" href="${esc(p.link)}"><span>${ic("ExternalLink", 16)}</span><small>Bài MXH</small></a>` : ""}
+            ${d >= 0 ? `<span class="in-plan-pill grow">✅ Đã có trong Ngày ${d + 1}</span><button class="btn small ghost" data-act="remove" data-id="${p.id}">Bỏ</button>` :
+              `<button class="btn primary grow" data-act="add" data-id="${p.id}">✨ Thêm vào lịch</button>`}
+            <button class="icon-lbl" data-act="focus" data-id="${p.id}"><span>🗺️</span><small>Bản đồ</small></button>
+            <a class="icon-lbl" target="_blank" rel="noopener" href="${gSearch(p)}"><span>📍</span><small>G.Maps</small></a>
+            ${p.link ? `<a class="icon-lbl" target="_blank" rel="noopener" href="${esc(p.link)}"><span>🎀</span><small>Bài MXH</small></a>` : ""}
           </div>
         </div></article>`;
     }).join("") || `<div class="empty"><div class="empty-ic">🔍</div><b>Không tìm thấy chỗ nào</b><p>${wishOnly ? "Bạn chưa thả tim địa điểm nào – bấm ♡ trên ảnh để lưu nha." : "Thử bỏ bớt bộ lọc hoặc gõ từ khoá khác xem."}</p></div>`;
@@ -2062,6 +2070,7 @@
   };
   $("#btn-setup").onclick = openWelcome;
   $("#btn-start-change").onclick = chooseStart;
+  $$("[data-focus-place]").forEach(el => el.onclick = () => focusPlace(el.dataset.focusPlace));
   $("#btn-locate").onclick = () => locate(m => { map.setView([m.lat, m.lng], 15); if (innerWidth <= 900) setMobileMap(true); });
   $("#hint-cancel").onclick = stopPicking;
   ["#f-hot", "#f-wish", "#f-open-on", "#f-open", "#f-sort"].forEach(s => $(s).addEventListener("change", () => renderExplore(true)));
