@@ -88,6 +88,9 @@
     }
   ];
   const TREND_HIGHLIGHTS = [
+    { id: "cai-coc-me", tag: "☕ Sáng P.5 · Nghỉ T4", note: "Cái Cốc Mẻ 15 Ngô Huy Diễn (07:00–13:00) – cà phê vỏ chanh mặn & những chiếc cốc mẻ độc bản." },
+    { id: "ryuu-cafe", tag: "🎨 Vẽ ly · 53 T.C.Định", note: "Ryuu Cafe lầu 1, 53 Trương Công Định – tự tay vẽ trang trí ly, uống Matcha & flan kem." },
+    { id: "ca-rem-bong-bong", tag: "🍨 Kem thủ công", note: "Cà Rem Bông Bông cuối hẻm 202 Phan Đình Phùng – kem gelato trái cây Đà Lạt cực mịn." },
     { id: "tiem-tra-phung", tag: "🍵 Chill tối hẻm 59", note: "Tiệm Trà Phụng cuối hẻm 59 Đống Đa – uống trà sữa nướng, nướng khoai bắp ấm áp buổi tối." },
     { id: "hoang-hon-chieu", tag: "🌅 Chiều tối Trại Mát", note: "Tiệm cà phê Hoàng Hôn Chiều (Dốc số 9) ngắm thung lũng lên đèn cực chill lúc chập tối." },
     { id: "nha-tho-don-bosco", tag: "📸 Ghiền Đà Lạt", note: "Hàng cột trắng châu Âu cực sang tại 36 Bùi Thị Xuân ngay trung tâm." },
@@ -480,12 +483,12 @@
   }
 
   // ───────── Vibe preference sets (Gen Z viral 2025–2026) ─────────
-  const CHILL_CAFES = new Set(["tiem-tra-phung", "hoang-hon-chieu", "lung-chung", "half-circle", "khu-vuon-mua-he", "tui-mo-to", "in-the-forest", "still-cafe", "tung-cafe", "binh-minh-oi", "loi-cua-gio", "doi-mot-nguoi", "cheo-veooo"]);
+  const CHILL_CAFES = new Set(["tiem-tra-phung", "hoang-hon-chieu", "ryuu-cafe", "cai-coc-me", "lung-chung", "half-circle", "khu-vuon-mua-he", "tui-mo-to", "in-the-forest", "still-cafe", "tung-cafe", "binh-minh-oi", "loi-cua-gio", "doi-mot-nguoi", "cheo-veooo"]);
   const CHILL_LUNCH = new Set(["com-nha-linh", "bep-1985-da-lat", "tiem-com-ngay-ba-bua", "com-nieu-nhu-ngoc", "com-nieu-vinh-ky", "tiem-com-nha-gach"]);
   const CHILL_DINNER = new Set(["nuong-mau-dich", "tiem-nuong-chiec-ruong", "tiem-nuong-thuong-thuong", "tui-nuong-lavender", "tiem-nuong-xom-leo", "lau-ga-tao-ngo"]);
   const CHILL_NIGHT = ["tiem-tra-phung", "sua-dau-nanh-tbh", "le-retour-wine-bar", "on-the-rocks", "blue-hour-tavern", "misty-dalat-bar"];
-  const PHOTO_CAFES = new Set(["hoang-hon-chieu", "cheo-veooo", "hoa-xuong-rong", "blue-dream-bread", "lululola", "tui-mo-to", "binh-minh-oi", "loi-cua-gio", "dalat-mountain-view", "chuyen-cua-nang"]);
-  const FOOD_SNACKS = new Set(["kem-bo-thanh-thao", "kem-bo-nari", "yaourt-pho-mai-khe-sanh", "xap-xap-ba-trieu", "tiem-banh-cui", "banh-beo-so-4"]);
+  const PHOTO_CAFES = new Set(["hoang-hon-chieu", "ryuu-cafe", "cheo-veooo", "hoa-xuong-rong", "blue-dream-bread", "lululola", "tui-mo-to", "binh-minh-oi", "loi-cua-gio", "dalat-mountain-view", "chuyen-cua-nang"]);
+  const FOOD_SNACKS = new Set(["ca-rem-bong-bong", "kem-bo-thanh-thao", "kem-bo-nari", "yaourt-pho-mai-khe-sanh", "xap-xap-ba-trieu", "tiem-banh-cui", "banh-beo-so-4"]);
   const FOOD_NIGHT = ["tiem-tra-phung", "xien-nuong-a-u", "sua-dau-nanh-co-lan", "banh-trang-112-nvt", "che-he-da-lat", "banh-trang-di-dinh"];
 
   // ───────── Auto plan ─────────

@@ -1288,6 +1288,30 @@ window.PLACE_IMAGES = {
     ],
     "credit": "Matt Moloney · CC0 (Stocksnap)"
   },
+  "ca-rem-bong-bong": {
+    "src": "images/places/an-vat-cho-dem/ca-rem-bong-bong/1.webp",
+    "images": [
+      "images/places/an-vat-cho-dem/ca-rem-bong-bong/1.webp",
+      "images/places/an-vat-cho-dem/ca-rem-bong-bong/2.webp",
+      "images/places/an-vat-cho-dem/ca-rem-bong-bong/3.webp"
+    ]
+  },
+  "cai-coc-me": {
+    "src": "images/places/cafe-hot/cai-coc-me/1.jpg",
+    "images": [
+      "images/places/cafe-hot/cai-coc-me/1.jpg",
+      "images/places/cafe-hot/cai-coc-me/2.jpg",
+      "images/places/cafe-hot/cai-coc-me/3.jpg"
+    ]
+  },
+  "ryuu-cafe": {
+    "src": "images/places/cafe-hot/ryuu-cafe/1.jpg",
+    "images": [
+      "images/places/cafe-hot/ryuu-cafe/1.jpg",
+      "images/places/cafe-hot/ryuu-cafe/2.jpg",
+      "images/places/cafe-hot/ryuu-cafe/3.jpg"
+    ]
+  },
   "hoang-hon-chieu": {
     "src": "images/places/cafe-hot/hoang-hon-chieu/1.jpg",
     "images": [
